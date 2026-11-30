@@ -169,7 +169,7 @@ static qboolean ReadNumber(source_t *source, const fielddef_t *fd, void *p)
 	if ((fd->type & FT_TYPE) == FT_CHAR)
 	{
 		if (fd->type & FT_UNSIGNED) *(unsigned char *) p = (unsigned char) intval;
-		else *(char *) p = (char) intval;
+		else *(signed char *) p = (signed char) intval;
 	} //end if
 	else if ((fd->type & FT_TYPE) == FT_INT)
 	{
@@ -397,7 +397,7 @@ static int WriteStructWithIndent(FILE *fp, const structdef_t *def, const char *s
 			{
 				case FT_CHAR:
 				{
-					if (fprintf(fp, "%d", *(char *) p) < 0) return qfalse;
+					if (fprintf(fp, "%d", (fd->type & FT_UNSIGNED) ? *(unsigned char *) p : *(signed char *) p) < 0) return qfalse;
 					p = (char *) p + sizeof(char);
 					break;
 				} //end case

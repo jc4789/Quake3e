@@ -140,6 +140,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
   Windows  ABI: you are required to preserve the XMM6-XMM15 registers
   System V ABI: you don't have to preserve any of the XMM registers, RSI/RDI are callee-saved
+  Nocturne: C の関数が保つのは rbx、rbp、r12-r15、rsp だけで、ベクターのレジスターを含むほかは全部壊れる。
+  生成したコードは rsi、rdi、r11 を値の入ったまま使うので、systemCall を呼ぶ stub が呼び出しの前後で保存する。
+  入口の stub が保存するのは rbx、rbp、r12-r15 だけ。
 
   Example how data segment will look like during vmMain execution:
   | .... |
@@ -2266,7 +2269,10 @@ static void emit_CheckProc( vm_t *vm, instruction_t *ins )
 }
 
 
-#ifdef _WIN32
+#if defined( __nocturne__ )
+// 影の領域は無い。この 8 byte は、call の直前に rsp を 16 の倍数にする詰め物（stub の入口では rsp + 8 が 16 の倍数）
+#define SHADOW_BASE 8
+#elif defined( _WIN32 )
 #define SHADOW_BASE 40
 #else // linux/*BSD ABI
 #define SHADOW_BASE 8
@@ -2358,7 +2364,10 @@ static void EmitCallFunc( vm_t *vm )
 	Emit1( ( PARAM_STACK / 8 ) - 1 );
 	EmitString( "7C F0" );					// jl -16
 
-#ifdef _WIN32
+#if defined( __nocturne__ )
+	// rax = &int64_params[0]（最初の整数の引数）
+	emit_lea( R_EAX | R_REX, R_ECX, -8 );		// lea rax, [rcx-8]
+#elif defined( _WIN32 )
 	// rcx = &int64_params[0]
 	emit_op_rx_imm32( X_SUB, R_ECX | R_REX, 8 );	// sub rcx, 8
 #else // linux/*BSD ABI
@@ -2517,9 +2526,18 @@ static void EmitFloatJump( instruction_t *i, int op, int addr, int shouldNaNChec
 #endif // USE_87
 
 
+#ifdef __nocturne__
+// エラー関数は戻らない。入る時の rsp は 8 の倍数のどれかで、C の関数を呼ぶ直前は 16 の倍数にする。
+#define EMIT_ALIGN_ERROR_STACK() emit_op_rx_imm32( X_AND, R_ESP | R_REX, -16 ) // and rsp, -16
+#else
+#define EMIT_ALIGN_ERROR_STACK() ((void)0)
+#endif
+
+
 static void EmitPSOFFunc( vm_t *vm )
 {
 	mov_rx_ptr( R_EAX, &badStackPtr ); // mov eax, &badStackPtr
+	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
 	emit_ret();					// ret
 }
@@ -2528,6 +2546,7 @@ static void EmitPSOFFunc( vm_t *vm )
 static void EmitOSOFFunc( vm_t *vm )
 {
 	mov_rx_ptr( R_EAX, &badOpStackPtr ); // mov eax, &badOpStackPtr
+	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
 	emit_ret();					// ret
 }
@@ -2536,6 +2555,7 @@ static void EmitOSOFFunc( vm_t *vm )
 static void EmitBADJFunc( vm_t *vm )
 {
 	mov_rx_ptr( R_EAX, &badJumpPtr ); // mov eax, &badJumpPtr
+	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
 	emit_ret();					// ret
 }
@@ -2544,6 +2564,7 @@ static void EmitBADJFunc( vm_t *vm )
 static void EmitERRJFunc( vm_t *vm )
 {
 	mov_rx_ptr( R_EAX, &errJumpPtr ); // mov eax, &errJumpPtr
+	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
 	emit_ret();					// ret
 }
@@ -2552,6 +2573,7 @@ static void EmitERRJFunc( vm_t *vm )
 static void EmitDATRFunc( vm_t *vm )
 {
 	mov_rx_ptr( R_EAX, &badDataReadPtr ); // mov eax, &badDataReadPtr
+	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
 	emit_ret();					// ret
 }
@@ -2560,6 +2582,7 @@ static void EmitDATRFunc( vm_t *vm )
 static void EmitDATWFunc( vm_t *vm )
 {
 	mov_rx_ptr( R_EAX, &badDataWritePtr ); // mov eax, &badDataWritePtr
+	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
 	emit_ret();					// ret
 }
@@ -3476,8 +3499,10 @@ __compile:
 
 	emit_push( R_EBP );				// push rbp
 	emit_push( R_EBX );				// push rbx
+#ifndef __nocturne__
 	emit_push( R_ESI );				// push rsi
 	emit_push( R_EDI );				// push rdi
+#endif
 	emit_push( R_R12 );				// push r12
 	emit_push( R_R13 );				// push r13
 	emit_push( R_R14 );				// push r14
@@ -3528,8 +3553,10 @@ __compile:
 	emit_pop( R_R14 );				// pop r14
 	emit_pop( R_R13 );				// pop r13
 	emit_pop( R_R12 );				// pop r12
+#ifndef __nocturne__
 	emit_pop( R_EDI );				// pop rdi
 	emit_pop( R_ESI );				// pop rsi
+#endif
 	emit_pop( R_EBX );				// pop rbx
 	emit_pop( R_EBP );				// pop rbp
 	emit_ret();						// ret
@@ -4357,12 +4384,19 @@ __compile:
 		// error functions
 		// ***************
 
+#ifdef __nocturne__
+		// instructionPointers の使われない項目はこの関数を指す（rsp が 16 の倍数でない所の call が届く）ので、検査の設定によらず出す
+		if ( 1 ) {
+#else
 		if ( vm_rtChecks->integer & VM_RTCHECK_JUMP ) {
+#endif
 			// bad jump
 			EmitAlign( FUNC_ALIGN );
 			funcOffset[FUNC_BADJ] = compiledOfs;
 			EmitBADJFunc( vm );
+		}
 
+		if ( vm_rtChecks->integer & VM_RTCHECK_JUMP ) {
 			// error jump
 			EmitAlign( FUNC_ALIGN );
 			funcOffset[FUNC_ERRJ] = compiledOfs;
@@ -4448,7 +4482,11 @@ __compile:
 	// offset all the instruction pointers for the new location
 	for ( i = 0; i < header->instructionCount; i++ ) {
 		if ( !inst[i].jused ) {
+#ifdef __nocturne__
+			instructionPointers[ i ] = (intptr_t)vm->codeBase.ptr + funcOffset[ FUNC_BADJ ];
+#else
 			instructionPointers[ i ] = (intptr_t)badJumpPtr;
+#endif
 			continue;
 		}
 		instructionPointers[ i ] = (intptr_t)vm->codeBase.ptr + instructionOffsets[ i ];
