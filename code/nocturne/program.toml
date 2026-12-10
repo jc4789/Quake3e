@@ -1,0 +1,13 @@
+# Quake3e のプログラムの宣言（Nocturne の docs/nos.md の 3.9）。
+
+folder = "Quake3e"
+
+[name]
+ja = "Quake3e"
+en = "Quake3e"
+
+[[launch]]
+show = ["menu", "desktop"]
+
+# 端末からの起動：引数は Quake のコマンドライン（例：+timedemo 1 +demo four）。
+[command.quake3e]

@@ -1320,7 +1320,7 @@ void Z_Free( void *ptr )
 
 	// check the memory trash tester
 #ifdef USE_TRASH_TEST
-	if ( *(int *)((byte *)block + block->size - 4) != TRASH_ID ) {
+	if ( *(int32_t *)((byte *)block + block->size - 4) != TRASH_ID ) {
 		Com_Error( ERR_FATAL, "Z_Free: memory block wrote past end" );
 	}
 #endif
@@ -1529,7 +1529,7 @@ void *Z_TagMalloc( size_t size, memtag_t tag ) {
 
 #ifdef USE_TRASH_TEST
 	// marker for memory trash testing
-	*(int *)((byte *)base + base->size - 4) = TRASH_ID;
+	*(int32_t *)((byte *)base + base->size - 4) = TRASH_ID;
 #endif
 
 	return (void *)(base + 1);
@@ -3460,7 +3460,7 @@ void CPUID_EX( int func, int param, unsigned int *regs )
 
 #else // clang/gcc/mingw
 
-static void CPUID( int func, unsigned int *regs )
+static void CPUID( int func, uint32_t *regs )
 {
 	__asm__ __volatile__( "cpuid" :
 		"=a"(regs[0]),
@@ -3471,7 +3471,7 @@ static void CPUID( int func, unsigned int *regs )
 }
 
 #ifdef USE_AFFINITY_MASK
-static void CPUID_EX( int func, int param, unsigned int *regs )
+static void CPUID_EX( int func, int param, uint32_t *regs )
 {
 	__asm__ __volatile__( "cpuid" :
 		"=a"(regs[0]),

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -23,7 +24,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define __TR_PUBLIC_H
 
 #include "tr_types.h"
+#ifdef __nocturne__
+#include <nocturne/vulkan.h>
+#else
 #include "vulkan/vulkan.h"
+#endif
 
 #define	REF_API_VERSION		8
 

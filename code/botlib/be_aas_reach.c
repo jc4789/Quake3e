@@ -1061,7 +1061,8 @@ static int AAS_Reachability_EqualFloorHeight(int area1num, int area2num)
 //===========================================================================
 static int AAS_Reachability_Step_Barrier_WaterJump_WalkOffLedge(int area1num, int area2num)
 {
-	int i, j, k, l, edge1num, edge2num, areas[10], numareas;
+	int i, j, k, l, edge1num, edge2num, numareas;
+	int32_t areas[10];
 	int ground_bestarea2groundedgenum, ground_foundreach;
 	int water_bestarea2groundedgenum, water_foundreach;
 	int side1, area1swim, faceside1, groundface1num;
@@ -2118,7 +2119,8 @@ static float AAS_ClosestEdgePoints(vec3_t v1, vec3_t v2, vec3_t v3, vec3_t v4,
 static int AAS_Reachability_Jump(int area1num, int area2num)
 {
 	int i, j, k, l, face1num, face2num, edge1num, edge2num, traveltype;
-	int stopevent, areas[10], numareas;
+	int stopevent, numareas;
+	int32_t areas[10];
 	float phys_jumpvel, maxjumpdistance, maxjumpheight, height, bestdist, speed;
 	vec_t *v1, *v2, *v3, *v4;
 	vec3_t beststart, beststart2 = { 0 }, bestend, bestend2 = { 0 };
@@ -2724,7 +2726,7 @@ static int AAS_Reachability_Ladder(int area1num, int area2num)
 //===========================================================================
 static int AAS_TravelFlagsForTeam(int ent)
 {
-	int notteam;
+	int32_t notteam;
 
 	if (!AAS_IntForBSPEpairKey(ent, "bot_notteam", &notteam))
 		return 0;
@@ -3288,8 +3290,10 @@ static aas_lreachability_t *AAS_FindFaceReachabilities(vec3_t *facepoints, int n
 //===========================================================================
 static void AAS_Reachability_FuncBobbing(void)
 {
-	int ent, spawnflags, modelnum, axis;
-	int i, numareas, areas[10];
+	int ent, modelnum, axis;
+	int32_t spawnflags;
+	int i, numareas;
+	int32_t areas[10];
 	char classname[MAX_EPAIRKEY], model[MAX_EPAIRKEY];
 	vec3_t origin, move_end, move_start, move_start_top, move_end_top;
 	vec3_t mins, maxs, angles = {0, 0, 0};
@@ -3796,7 +3800,8 @@ static void AAS_Reachability_JumpPad(void)
 //===========================================================================
 static int AAS_Reachability_Grapple(int area1num, int area2num)
 {
-	int face2num, i, j, areanum, numareas, areas[20];
+	int face2num, i, j, areanum, numareas;
+	int32_t areas[20];
 	float mingrappleangle, z, hordist;
 	bsp_trace_t bsptrace;
 	aas_trace_t trace;
@@ -3940,7 +3945,8 @@ static void AAS_SetWeaponJumpAreaFlags(void)
 	int ent, i;
 	vec3_t mins = {-15, -15, -15}, maxs = {15, 15, 15};
 	vec3_t origin;
-	int areanum, weaponjumpareas, spawnflags;
+	int areanum, weaponjumpareas;
+	int32_t spawnflags;
 	char classname[MAX_EPAIRKEY];
 
 	weaponjumpareas = 0;
@@ -4135,7 +4141,8 @@ int AAS_Reachability_WeaponJump(int area1num, int area2num)
 //===========================================================================
 static void AAS_Reachability_WalkOffLedge(int areanum)
 {
-	int i, j, k, l, m, n, p, areas[10], numareas;
+	int i, j, k, l, m, n, p, numareas;
+	int32_t areas[10];
 	int face1num, face2num, face3num, edge1num, edge2num, edge3num;
 	int otherareanum, gap, reachareanum, side;
 	aas_area_t *area, *area2;

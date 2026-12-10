@@ -41,7 +41,7 @@ Create an unforgeable, temporal challenge for the given client address
 */
 static int SV_CreateChallenge( int timestamp, const netadr_t *from )
 {
-	int challenge;
+	int32_t challenge;	// sent to clients as a 32-bit int
 
 	// Create an unforgeable, temporal challenge for this client using HMAC(secretKey, clientParams + timestamp)
 	// Use first 4 bytes of the HMAC digest as an int (client only deals with numeric challenges)

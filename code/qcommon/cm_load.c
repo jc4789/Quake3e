@@ -407,7 +407,7 @@ static void CMod_LoadLeafBrushes( const lump_t *l )
 {
 	int i;
 	int *out;
-	int *in;
+	const int32_t *in;
 	int count;
 
 	in = (void *)(cmod_base + l->fileofs);
@@ -439,7 +439,7 @@ static void CMod_LoadLeafSurfaces( const lump_t *l )
 {
 	int i;
 	int *out;
-	int *in;
+	const int32_t *in;
 	int count;
 
 	in = (void *)(cmod_base + l->fileofs);
@@ -541,8 +541,8 @@ static void CMod_LoadVisibility( const lump_t *l ) {
 	}
 
 	buf = cmod_base + l->fileofs;
-	numClusters = LittleLong( ((int *)buf)[0] );
-	clusterBytes = LittleLong( ((int *)buf)[1] );
+	numClusters = LittleLong( ((int32_t *)buf)[0] );
+	clusterBytes = LittleLong( ((int32_t *)buf)[1] );
 
 	buf += VIS_HEADER;
 	len -= VIS_HEADER;
@@ -711,7 +711,7 @@ void *CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 	Com_DPrintf( "%s( '%s', %i )\n", __func__, name, clientload );
 
 	if ( !strcmp( cm.name, name ) && clientload ) {
-		*checksum = cm.checksum;
+		*checksum = (int32_t)cm.checksum;
 		return NULL;
 	}
 
@@ -745,7 +745,8 @@ void *CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 		Com_Error( ERR_DROP, "%s: %s has truncated header", __func__, name );
 	}
 
-	*checksum = cm.checksum = LittleLong( Com_BlockChecksum( buf, length ) );
+	cm.checksum = LittleLong( Com_BlockChecksum( buf, length ) );
+	*checksum = (int32_t)cm.checksum;	// a 32-bit int in the protocol and sv_mapChecksum
 
 	header = *(dheader_t *)buf;
 	for ( i = 0; i < sizeof( dheader_t ) / sizeof( int32_t ); i++ ) {

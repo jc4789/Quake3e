@@ -21,21 +21,22 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-// Nocturne の音：ミキサーが書く輪（dma.buffer）を、audio サービスの stream（n_audio_open）へ順に出す。
-// 輪の読み位置は stream が鳴らし終えた frame の数（n_audio_stream_status の played_frames）で、ミキサーはその先を書く。
-// stream は一つの thread から使う約束なので、出す・聞く仕事は ポンプの thread だけが行い、位置は atomic で渡す。
+// Nocturne の音：ミキサーが書く輪（dma.buffer）を、audio.NLIB の鳴らす流れ（n_audio_open）へ順に書く。
+// 輪の読み位置は、流れが聞かせ終えた frame の数（n_audio_status の position）で、ミキサーはその先を書く。
+// 流れは一つのスレッドで使う約束なので、書く・問う仕事はポンプのスレッドだけが行い、位置は atomic で渡す。
 
 #include <stdatomic.h>
+#include <threads.h>
 
 #include "../qcommon/q_shared.h"
 #include "../client/snd_local.h"
 #include "../client/client.h"
 
-#include <nocturne/core.h>
+#include <nocturne/audio.h>
 #include "nocturne_local.h"
 
 #define RING_SAMPLES		65536	// 輪のモノラルのサンプルの数：32768 frame、48 kHz で 0.68 秒
-#define KEEP_AHEAD_MS		80		// ポンプが、聞こえている音からどれだけ先まで stream を満たしておくか
+#define KEEP_AHEAD_MS		80		// ポンプが、聞こえている音からどれだけ先まで流れへ書いておくか
 #define PUMP_SLEEP_MS		1
 #define MAX_CHUNK_FRAMES	4096
 
@@ -43,7 +44,7 @@ static struct n_audio_stream *stream;
 static qboolean snd_inited;
 static atomic_bool pumpStop;
 static atomic_uint_fast64_t playedFrames;
-static uint32_t pumpThread;
+static thrd_t pumpThread;
 
 
 static int SNDDMA_KHzToHz( int khz )
@@ -63,52 +64,50 @@ static int SNDDMA_KHzToHz( int khz )
 ===============
 SNDDMA_Pump
 
-前の submit が終わった所からの輪の中身で、stream を KEEP_AHEAD_MS 先まで満たしておく。
-一周ごとに一つ以上の frame を出すか、1 ミリ秒止まる。pumpStop が立てば終わる。
+書いた所からの輪の中身で、流れを聞こえている所から KEEP_AHEAD_MS 先まで満たしておく。
+一周ごとに一つ以上の frame を書くか、1 ミリ秒止まる。pumpStop が立てば終わる。
 ===============
 */
-static void SNDDMA_Pump( void *unused )
+static int SNDDMA_Pump( void *unused )
 {
-	const int channels = dma.channels;
-	const int ringFrames = dma.fullsamples;
-	const size_t frameBytes = (size_t)channels * ( dma.samplebits / 8 );
+	const uint64_t ringFrames = (uint64_t)dma.fullsamples;
+	const uint64_t frameBytes = (uint64_t)dma.channels * ( dma.samplebits / 8 );
 	const uint64_t keepFrames = (uint64_t)dma.speed * KEEP_AHEAD_MS / 1000;
 	uint64_t sent = 0;
 
 	(void)unused;
 
 	while ( !atomic_load( &pumpStop ) ) {
-		struct n_audio_stream_state status = { .bytes = sizeof( status ) };
-		uint64_t ahead;
+		struct n_audio_status status = { .bytes = sizeof( status ) };
 
-		if ( n_audio_stream_status( stream, &status ) < 0 ) {
-			n_sleep_until( n_clock_after( PUMP_SLEEP_MS * 1000000ull ) );
+		if ( n_audio_status( stream, &status ) < 0 ) {
+			n_sleep_until( n_clock_after( PUMP_SLEEP_MS * N_NS_PER_MS ) );
 			continue;
 		}
 
-		atomic_store( &playedFrames, status.played_frames );
+		atomic_store( &playedFrames, status.position );
 
-		ahead = (uint64_t)status.queued_frames + status.device_pending_frames;
-		if ( ahead < keepFrames ) {
-			size_t at = (size_t)( sent % (uint64_t)ringFrames );
-			size_t count = (size_t)( keepFrames - ahead );
+		if ( sent - status.position < keepFrames ) {
+			uint64_t at = sent % ringFrames;
+			uint64_t count = keepFrames - ( sent - status.position );
 			n_result taken;
 
 			if ( count > MAX_CHUNK_FRAMES )
 				count = MAX_CHUNK_FRAMES;
-			if ( count > (size_t)ringFrames - at )
-				count = (size_t)ringFrames - at;
+			if ( count > ringFrames - at )
+				count = ringFrames - at;
 
-			taken = n_audio_submit( stream, (const uint8_t *)dma.buffer + at * frameBytes, count, 0 );
+			taken = n_audio_write( stream, (const uint8_t *)dma.buffer + at * frameBytes, count * frameBytes );
 			if ( taken > 0 ) {
 				sent += (uint64_t)taken;
 				continue;
 			}
 		}
 
-		n_sleep_until( n_clock_after( PUMP_SLEEP_MS * 1000000ull ) );
+		n_sleep_until( n_clock_after( PUMP_SLEEP_MS * N_NS_PER_MS ) );
 	}
 
+	return 0;
 }
 
 
@@ -119,7 +118,7 @@ SNDDMA_Init
 */
 qboolean SNDDMA_Init( void )
 {
-	struct n_audio_format format = { .bytes = sizeof( format ) };
+	struct n_audio_open how = { .bytes = sizeof( how ), .direction = N_AUDIO_OUTPUT };
 	n_result r;
 
 	if ( snd_inited )
@@ -137,11 +136,12 @@ qboolean SNDDMA_Init( void )
 	dma.submission_chunk = 1;
 	dma.driver = "Nocturne audio";
 
-	format.rate = (uint32_t)dma.speed;
-	format.channels = (uint16_t)dma.channels;
-	format.sample = N_AUDIO_SAMPLE_S16;
+	// 左と右（USB Audio 2.0 の 4.1 の bmChannelConfig の D0 と D1）、16 bit の符号付きの整数
+	how.format = (struct n_audio_format){ .rate = (uint64_t)dma.speed, .channels = (uint64_t)dma.channels, .positions = 3,
+		.sample = { .bits = 16, .container = 2, .floating = 0 } };
+	how.frames = (uint64_t)dma.speed * KEEP_AHEAD_MS / 1000;
 
-	r = n_audio_open( &format, &stream );
+	r = n_audio_open( 0, &how, 0, 0, &stream );
 	if ( r < 0 ) {
 		Com_Printf( "n_audio_open が失敗した：%i\n", (int)-r );
 		stream = NULL;
@@ -158,17 +158,14 @@ qboolean SNDDMA_Init( void )
 	atomic_store( &playedFrames, 0 );
 	atomic_store( &pumpStop, false );
 
-	r = n_thread_create( SNDDMA_Pump, NULL, 0 );
-	if ( r < 0 ) {
-		Com_Printf( "音のスレッドを始められない：%i\n", (int)-r );
+	if ( thrd_create( &pumpThread, SNDDMA_Pump, NULL ) != thrd_success ) {
+		Com_Printf( "音のスレッドを始められない\n" );
 		free( dma.buffer );
 		dma.buffer = NULL;
 		n_audio_close( stream );
 		stream = NULL;
 		return qfalse;
 	}
-
-	pumpThread = (uint32_t)r;
 
 	Com_Printf( "Nocturne の音：%i Hz、%i チャンネル、16 bit、輪は %i frame\n", dma.speed, dma.channels, dma.fullsamples );
 
@@ -203,9 +200,9 @@ void SNDDMA_Shutdown( void )
 		return;
 
 	atomic_store( &pumpStop, true );
-	n_thread_join( pumpThread );
+	thrd_join( pumpThread, NULL );
 
-	// まだ鳴っていない音を捨ててから閉じるので、閉じる時に鳴り終わりを待たない
+	// まだ鳴っていない音を捨ててから閉じるので、閉じた後に残りを鳴らさない
 	n_audio_flush( stream );
 	n_audio_close( stream );
 	stream = NULL;

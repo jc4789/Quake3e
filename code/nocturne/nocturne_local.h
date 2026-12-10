@@ -20,7 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-// Nocturne の層：窓（nocturne_glimp.c）と入力（nocturne_input.c）が分け合うもの。
+// Nocturne の層の部品が分け合うもの。
 
 #pragma once
 
@@ -43,3 +43,11 @@ void IN_Shutdown( void );
 
 // 窓の事象一つを Quake の事象と窓の状態にする（HandleEvents が ui_window_event の事象ごとに呼ぶ）。
 void Nocturne_WindowEvent( const struct ui_event *e );
+
+// OS のパス ospath（このプログラムのノードの表示のパスの下）の物を、権利 access で開く（nocturne_files.c）。frames は
+// n_handle_open の引数で、NULL でよい。
+n_result Nocturne_OpenPath( const char *ospath, uint64_t access, const struct n_frames *frames, n_handle *out );
+
+// h の問い name の答えの NFrame を n_alloc で取った置き場に読み、スキーマ schema と中身の大きさ min_payload 以上を確かめて
+// *out へ（n_free で返す）（nocturne_files.c）。
+n_result Nocturne_Query( n_handle h, n_text name, struct n_schema schema, uint64_t min_payload, struct n_frame **out );

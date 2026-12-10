@@ -30,7 +30,7 @@ FGetLittleLong
 =================
 */
 static int FGetLittleLong( fileHandle_t f ) {
-	int		v;
+	int32_t	v;
 
 	if (FS_Read( &v, sizeof(v), f ) != sizeof(v))
 		return -1;

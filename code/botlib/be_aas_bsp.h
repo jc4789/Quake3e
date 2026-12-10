@@ -87,5 +87,5 @@ int AAS_VectorForBSPEpairKey(int ent, const char *key, vec3_t v);
 //get a float for the BSP epair key
 int AAS_FloatForBSPEpairKey(int ent, const char *key, float *value);
 //get an integer for the BSP epair key
-int AAS_IntForBSPEpairKey(int ent, const char *key, int *value);
+int AAS_IntForBSPEpairKey(int ent, const char *key, int32_t *value);
 

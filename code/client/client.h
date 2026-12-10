@@ -452,7 +452,7 @@ void CL_StopRecord_f( void );
 void CL_InitDownloads( void );
 void CL_NextDownload( void );
 
-void CL_GetPing( int n, char *buf, int buflen, int *pingtime );
+void CL_GetPing( int n, char *buf, int buflen, int32_t *pingtime );
 void CL_GetPingInfo( int n, char *buf, int buflen );
 void CL_ClearPing( int n );
 int CL_GetPingQueueCount( void );
@@ -464,7 +464,7 @@ int CL_ServerStatus( const char *serverAddress, char *serverStatusString, int ma
 qboolean CL_CheckPaused( void );
 qboolean CL_NoDelay( void );
 
-qboolean CL_GetModeInfo( int *width, int *height, float *windowAspect, int mode, const char *modeFS, int dw, int dh, qboolean fullscreen );
+qboolean CL_GetModeInfo( int32_t *width, int32_t *height, float *windowAspect, int mode, const char *modeFS, int dw, int dh, qboolean fullscreen );
 
 
 //

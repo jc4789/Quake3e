@@ -367,7 +367,7 @@ bounds.  This does NOT mean that they actually touch in the case of bmodels.
 typedef struct {
 	const float	*mins;
 	const float	*maxs;
-	int			*list;
+	int32_t		*list;
 	int			count, maxcount;
 } areaParms_t;
 
@@ -423,7 +423,7 @@ static void SV_AreaEntities_r( worldSector_t *node, areaParms_t *ap ) {
 SV_AreaEntities
 ================
 */
-int SV_AreaEntities( const vec3_t mins, const vec3_t maxs, int *entityList, int maxcount ) {
+int SV_AreaEntities( const vec3_t mins, const vec3_t maxs, int32_t *entityList, int maxcount ) {
 	areaParms_t		ap;
 
 	ap.mins = mins;
@@ -506,7 +506,7 @@ SV_ClipMoveToEntities
 */
 static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 	int			i, num;
-	int			touchlist[MAX_GENTITIES];
+	int32_t		touchlist[MAX_GENTITIES];
 	sharedEntity_t *touch;
 	int			passOwnerNum;
 	trace_t		trace;
@@ -657,7 +657,7 @@ SV_PointContents
 =============
 */
 int SV_PointContents( const vec3_t p, int passEntityNum ) {
-	int			touch[MAX_GENTITIES];
+	int32_t		touch[MAX_GENTITIES];
 	sharedEntity_t *hit;
 	int			i, num;
 	int			contents, c2;

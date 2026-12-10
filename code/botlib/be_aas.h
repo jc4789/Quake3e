@@ -72,8 +72,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 	TFL_TELEPORT|TFL_ELEVATOR|\
 	TFL_AIR|TFL_WATER|TFL_JUMPPAD|TFL_FUNCBOB
 
-typedef enum
-{
+typedef enum Q_ENUM_32 {
 	SOLID_NOT,			// no interaction with other objects
 	SOLID_TRIGGER,		// only touch when inside, after moving
 	SOLID_BBOX,			// touch on edge
@@ -86,10 +85,10 @@ typedef struct aas_trace_s
 	qboolean	startsolid;	// if true, the initial point was in a solid area
 	float		fraction;	// time completed, 1.0 = didn't hit anything
 	vec3_t		endpos;		// final position
-	int			ent;		// entity blocking the trace
-	int			lastarea;	// last area the trace was in (zero if none)
-	int			area;		// area blocking the trace (zero if none)
-	int			planenum;	// number of the plane that was hit
+	int32_t			ent;		// entity blocking the trace
+	int32_t			lastarea;	// last area the trace was in (zero if none)
+	int32_t			area;		// area blocking the trace (zero if none)
+	int32_t			planenum;	// number of the plane that was hit
 } aas_trace_t;
 
 /* Defined in botlib.h
@@ -98,8 +97,8 @@ typedef struct aas_trace_s
 typedef struct bsp_surface_s
 {
 	char name[16];
-	int flags;
-	int value;
+	int32_t flags;
+	int32_t value;
 } bsp_surface_t;
 
 //a trace is returned when a box is swept through the BSP world
@@ -111,10 +110,10 @@ typedef struct bsp_trace_s
 	vec3_t			endpos;		// final position
 	cplane_t		plane;		// surface normal at impact
 	float			exp_dist;	// expanded plane distance
-	int				sidenum;	// number of the brush side hit
+	int32_t				sidenum;	// number of the brush side hit
 	bsp_surface_t	surface;	// hit surface
-	int				contents;	// contents on other side of surface hit
-	int				ent;		// number of entity hit
+	int32_t				contents;	// contents on other side of surface hit
+	int32_t				ent;		// number of entity hit
 } bsp_trace_t;
 //
 */
@@ -122,38 +121,38 @@ typedef struct bsp_trace_s
 //entity info
 typedef struct aas_entityinfo_s
 {
-	int		valid;			// true if updated this frame
-	int		type;			// entity type
-	int		flags;			// entity flags
+	int32_t		valid;			// true if updated this frame
+	int32_t		type;			// entity type
+	int32_t		flags;			// entity flags
 	float	ltime;			// local time
 	float	update_time;	// time between last and current update
-	int		number;			// number of the entity
+	int32_t		number;			// number of the entity
 	vec3_t	origin;			// origin of the entity
 	vec3_t	angles;			// angles of the model
 	vec3_t	old_origin;		// for lerping
 	vec3_t	lastvisorigin;	// last visible origin
 	vec3_t	mins;			// bounding box minimums
 	vec3_t	maxs;			// bounding box maximums
-	int		groundent;		// ground entity
-	int		solid;			// solid type
-	int		modelindex;		// model used
-	int		modelindex2;	// weapons, CTF flags, etc
-	int		frame;			// model frame number
-	int		event;			// impulse events -- muzzle flashes, footsteps, etc
-	int		eventParm;		// even parameter
-	int		powerups;		// bit flags
-	int		weapon;			// determines weapon and flash model, etc
-	int		legsAnim;		// mask off ANIM_TOGGLEBIT
-	int		torsoAnim;		// mask off ANIM_TOGGLEBIT
+	int32_t		groundent;		// ground entity
+	int32_t		solid;			// solid type
+	int32_t		modelindex;		// model used
+	int32_t		modelindex2;	// weapons, CTF flags, etc
+	int32_t		frame;			// model frame number
+	int32_t		event;			// impulse events -- muzzle flashes, footsteps, etc
+	int32_t		eventParm;		// even parameter
+	int32_t		powerups;		// bit flags
+	int32_t		weapon;			// determines weapon and flash model, etc
+	int32_t		legsAnim;		// mask off ANIM_TOGGLEBIT
+	int32_t		torsoAnim;		// mask off ANIM_TOGGLEBIT
 } aas_entityinfo_t;
 
 // area info
 typedef struct aas_areainfo_s
 {
-	int contents;
-	int flags;
-	int presencetype;
-	int cluster;
+	int32_t contents;
+	int32_t flags;
+	int32_t presencetype;
+	int32_t cluster;
 	vec3_t mins;
 	vec3_t maxs;
 	vec3_t center;
@@ -178,14 +177,14 @@ typedef struct aas_areainfo_s
 typedef struct aas_clientmove_s
 {
 	vec3_t endpos;			//position at the end of movement prediction
-	int endarea;			//area at end of movement prediction
+	int32_t endarea;			//area at end of movement prediction
 	vec3_t velocity;		//velocity at the end of movement prediction
 	aas_trace_t trace;		//last trace
-	int presencetype;		//presence type at end of movement prediction
-	int stopevent;			//event that made the prediction stop
-	int endcontents;		//contents at the end of movement prediction
+	int32_t presencetype;		//presence type at end of movement prediction
+	int32_t stopevent;			//event that made the prediction stop
+	int32_t endcontents;		//contents at the end of movement prediction
 	float time;				//time predicted ahead
-	int frames;				//number of frames predicted ahead
+	int32_t frames;				//number of frames predicted ahead
 } aas_clientmove_t;
 
 // alternate route goals
@@ -196,7 +195,7 @@ typedef struct aas_clientmove_s
 typedef struct aas_altroutegoal_s
 {
 	vec3_t origin;
-	int areanum;
+	int32_t areanum;
 	unsigned short starttraveltime;
 	unsigned short goaltraveltime;
 	unsigned short extratraveltime;
@@ -212,10 +211,10 @@ typedef struct aas_altroutegoal_s
 typedef struct aas_predictroute_s
 {
 	vec3_t endpos;			//position at the end of movement prediction
-	int endarea;			//area at end of movement prediction
-	int stopevent;			//event that made the prediction stop
-	int endcontents;		//contents at the end of movement prediction
-	int endtravelflags;		//end travel flags
-	int numareas;			//number of areas predicted ahead
-	int time;				//time predicted ahead (in hundredths of a sec)
+	int32_t endarea;			//area at end of movement prediction
+	int32_t stopevent;			//event that made the prediction stop
+	int32_t endcontents;		//contents at the end of movement prediction
+	int32_t endtravelflags;		//end travel flags
+	int32_t numareas;			//number of areas predicted ahead
+	int32_t time;				//time predicted ahead (in hundredths of a sec)
 } aas_predictroute_t;

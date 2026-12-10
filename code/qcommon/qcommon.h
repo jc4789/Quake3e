@@ -236,7 +236,7 @@ qboolean	NET_Sleep( int timeout );
 						// will overflow the reliable commands buffer
 #define MAX_DOWNLOAD_BLKSIZE		1024	// 896 byte block chunks
 
-#define NETCHAN_GENCHECKSUM(challenge, sequence) ((challenge) ^ ((sequence) * (challenge)))
+#define NETCHAN_GENCHECKSUM(challenge, sequence) ((int32_t)((uint32_t)(challenge) ^ ((uint32_t)(sequence) * (uint32_t)(challenge))))
 
 /*
 Netchan handles packet fragmentation and out of order / duplicate suppression
@@ -890,12 +890,7 @@ const char *FS_GetHomePath( void );
 qboolean FS_StripExt( char *filename, const char *ext );
 qboolean FS_AllowedExtension( const char *fileName, qboolean allowPk3s, const char **ext );
 
-#ifdef __nocturne__
-// provider、major、minor は Sys_LoadLibrary の契約（nocturne_main.c）。
-void *FS_LoadLibrary( const char *name, const char *provider, int major, int minor );
-#else
 void *FS_LoadLibrary( const char *name );
-#endif
 
 typedef qboolean ( *fnamecallback_f )( const char *filename, int length );
 
@@ -1005,7 +1000,7 @@ int			Com_EventLoop( void );
 int			Com_Milliseconds( void );	// will be journaled properly
 
 // MD4 functions
-unsigned	Com_BlockChecksum( const void *buffer, int length );
+uint32_t	Com_BlockChecksum( const void *buffer, int length );
 
 // MD5 functions
 
@@ -1376,13 +1371,7 @@ qboolean Sys_LowPhysicalMemory( void );
 
 int Sys_MonkeyShouldBeSpanked( void );
 
-#ifdef __nocturne__
-// 呼ぶ側が使う契約（プロバイダー provider の major、要る minor）を名指して読み込み、Sys_LoadFunction はそのプロバイダーの
-// エクスポートを引く。読み込んだイメージは外れない（nocturne_main.c）。
-void *Sys_LoadLibrary( const char *name, const char *provider, int major, int minor );
-#else
 void *Sys_LoadLibrary( const char *name );
-#endif
 void *Sys_LoadFunction( void *handle, const char *name );
 int   Sys_LoadFunctionErrors( void );
 void  Sys_UnloadLibrary( void *handle );

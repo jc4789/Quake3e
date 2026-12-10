@@ -295,7 +295,7 @@ int BotGetReachabilityToGoal(vec3_t origin, int areanum,
 
 int AAS_PointLight(vec3_t origin, int *red, int *green, int *blue);
 
-int AAS_TraceAreas(vec3_t start, vec3_t end, int *areas, vec3_t *points, int maxareas);
+int AAS_TraceAreas(vec3_t start, vec3_t end, int32_t *areas, vec3_t *points, int maxareas);
 
 int AAS_Reachability_WeaponJump(int area1num, int area2num);
 

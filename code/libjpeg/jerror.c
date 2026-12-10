@@ -21,6 +21,8 @@
 
 #ifdef USE_WINDOWS_MESSAGEBOX
 #include <windows.h>
+#elif defined(__nocturne__)
+#include <nocturne/core.h>
 #endif
 
 /* this is not a core library module, so it doesn't define JPEG_INTERNALS */
@@ -109,6 +111,9 @@ output_message (j_common_ptr cinfo)
   /* Display it in a message dialog box */
   MessageBox(GetActiveWindow(), buffer, "JPEG Library Error",
 	     MB_OK | MB_ICONERROR);
+#elif defined(__nocturne__)
+  /* Send it to the process log as one line */
+  n_log((n_text){ (const uint8_t *)buffer, strlen(buffer) });
 #else
   /* Send it to stderr, adding a newline */
   fprintf(stderr, "%s\n", buffer);

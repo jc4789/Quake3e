@@ -119,7 +119,9 @@ void MSG_WriteBits( msg_t *msg, int value, int bits ) {
 			msg->cursize += 2;
 			msg->bit += 16;
 		} else if ( bits==32 ) {
-			CopyLittleLong(&msg->data[msg->cursize], &value);
+			int32_t temp = value;
+
+			CopyLittleLong(&msg->data[msg->cursize], &temp);
 			msg->cursize += 4;
 			msg->bit += 32;
 		} else {
@@ -153,7 +155,7 @@ void MSG_WriteBits( msg_t *msg, int value, int bits ) {
 
 
 static int MSG_ReadBits( msg_t *msg, int bits ) {
-	int		value;
+	int32_t	value;	// the protocol's widest field is 32 bits
 	qboolean	sgn;
 	int		i;
 	unsigned int	sym;
@@ -755,7 +757,7 @@ void MSG_WriteDeltaEntity( msg_t *msg, const entityState_t *from, const entitySt
 	const netField_t *field;
 	int			trunc;
 	float		fullFloat;
-	const int	*fromF, *toF;
+	const int32_t	*fromF, *toF;
 
 	numFields = ARRAY_LEN( entityStateFields );
 
@@ -782,8 +784,8 @@ void MSG_WriteDeltaEntity( msg_t *msg, const entityState_t *from, const entitySt
 	lc = 0;
 	// build the change vector as bytes so it is endian independent
 	for ( i = 0, field = entityStateFields ; i < numFields ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
+		fromF = (int32_t *)( (byte *)from + field->offset );
+		toF = (int32_t *)( (byte *)to + field->offset );
 		if ( *fromF != *toF ) {
 			lc = i+1;
 		}
@@ -808,8 +810,8 @@ void MSG_WriteDeltaEntity( msg_t *msg, const entityState_t *from, const entitySt
 	MSG_WriteByte( msg, lc );	// # of changes
 
 	for ( i = 0, field = entityStateFields ; i < lc ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
+		fromF = (int32_t *)( (byte *)from + field->offset );
+		toF = (int32_t *)( (byte *)to + field->offset );
 
 		if ( *fromF == *toF ) {
 			MSG_WriteBits( msg, 0, 1 );	// no change
@@ -866,8 +868,8 @@ void MSG_ReadDeltaEntity( msg_t *msg, const entityState_t *from, entityState_t *
 	int			i, lc;
 	int			numFields;
 	const netField_t *field;
-	const int	*fromF;
-	int			*toF;
+	const int32_t	*fromF;
+	int32_t			*toF;
 	int			print;
 	int			trunc;
 	int			startBit, endBit;
@@ -924,8 +926,8 @@ void MSG_ReadDeltaEntity( msg_t *msg, const entityState_t *from, entityState_t *
 #endif
 
 	for ( i = 0, field = entityStateFields ; i < lc ; i++, field++ ) {
-		fromF = (const int *)( (const byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
+		fromF = (const int32_t *)( (const byte *)from + field->offset );
+		toF = (int32_t *)( (byte *)to + field->offset );
 
 		if ( ! MSG_ReadBits( msg, 1 ) ) {
 			// no change
@@ -968,8 +970,8 @@ void MSG_ReadDeltaEntity( msg_t *msg, const entityState_t *from, entityState_t *
 		}
 	}
 	for ( i = lc, field = &entityStateFields[lc] ; i < numFields ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
+		fromF = (int32_t *)( (byte *)from + field->offset );
+		toF = (int32_t *)( (byte *)to + field->offset );
 		// no change
 		*toF = *fromF;
 	}
@@ -1063,7 +1065,7 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const pla
 	int				powerupbits;
 	int				numFields;
 	const netField_t *field;
-	const int		*fromF, *toF;
+	const int32_t		*fromF, *toF;
 	float			fullFloat;
 	int				trunc, lc;
 
@@ -1075,8 +1077,8 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const pla
 
 	lc = 0;
 	for ( i = 0, field = playerStateFields ; i < numFields ; i++, field++ ) {
-		fromF = (const int *)( (byte *)from + field->offset );
-		toF = (const int *)( (byte *)to + field->offset );
+		fromF = (const int32_t *)( (byte *)from + field->offset );
+		toF = (const int32_t *)( (byte *)to + field->offset );
 		if ( *fromF != *toF ) {
 			lc = i+1;
 		}
@@ -1085,8 +1087,8 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const pla
 	MSG_WriteByte( msg, lc );	// # of changes
 
 	for ( i = 0, field = playerStateFields ; i < lc ; i++, field++ ) {
-		fromF = (const int *)( (byte *)from + field->offset );
-		toF = (const int *)( (byte *)to + field->offset );
+		fromF = (const int32_t *)( (byte *)from + field->offset );
+		toF = (const int32_t *)( (byte *)to + field->offset );
 
 		if ( *fromF == *toF ) {
 			MSG_WriteBits( msg, 0, 1 );	// no change
@@ -1209,8 +1211,8 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 	int			numFields;
 	int			startBit, endBit;
 	int			print;
-	const int	*fromF;
-	int			*toF;
+	const int32_t	*fromF;
+	int32_t			*toF;
 	int			trunc;
 	playerState_t	dummy;
 
@@ -1247,8 +1249,8 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 	}
 
 	for ( i = 0, field = playerStateFields ; i < lc ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
+		fromF = (int32_t *)( (byte *)from + field->offset );
+		toF = (int32_t *)( (byte *)to + field->offset );
 
 		if ( ! MSG_ReadBits( msg, 1 ) ) {
 			// no change
@@ -1282,8 +1284,8 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 		}
 	}
 	for ( i=lc,field = &playerStateFields[lc];i<numFields; i++, field++) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
+		fromF = (int32_t *)( (byte *)from + field->offset );
+		toF = (int32_t *)( (byte *)to + field->offset );
 		// no change
 		*toF = *fromF;
 	}

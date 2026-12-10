@@ -3,6 +3,7 @@
 Copyright (C) 1999-2005 Id Software, Inc.
 Copyright (C) 2005 Stuart Dalton (badcdev@gmail.com)
 Copyright (C) 2005-2006 Joerg Dietrich <dietrich_joerg@gmx.de>
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -34,6 +35,18 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define OV_EXCLUDE_STATIC_CALLBACKS
 #include <vorbis/vorbisfile.h>
 
+#ifdef __nocturne__
+#define OGG_EFAULT	N_ERR_BAD_ADDRESS
+#define OGG_EBADF	N_ERR_NO_HANDLE
+#define OGG_EIO		N_ERR_IO
+#define OGG_EINVAL	N_ERR_INVALID
+#else
+#define OGG_EFAULT	EFAULT
+#define OGG_EBADF	EBADF
+#define OGG_EIO		EIO
+#define OGG_EINVAL	EINVAL
+#endif
+
 // The OGG codec can return the samples in a number of different formats,
 // we use the standard signed short format.
 #define OGG_SAMPLEWIDTH 2
@@ -62,7 +75,7 @@ size_t S_OGG_Callback_read( void *ptr, size_t size, size_t nmemb, void *datasour
 	// check if input is valid
 	if (!ptr)
 	{
-		errno = EFAULT; 
+		errno = OGG_EFAULT; 
 		return 0;
 	}
 	
@@ -75,7 +88,7 @@ size_t S_OGG_Callback_read( void *ptr, size_t size, size_t nmemb, void *datasour
  
 	if (!datasource)
 	{
-		errno = EBADF; 
+		errno = OGG_EBADF; 
 		return 0;
 	}
 	
@@ -89,7 +102,7 @@ size_t S_OGG_Callback_read( void *ptr, size_t size, size_t nmemb, void *datasour
 	bytesRead = FS_Read(ptr, byteSize, stream->file);
 	if (bytesRead < 0)
 	{
-		errno = EIO;
+		errno = OGG_EIO;
 		return 0;
 	}
 
@@ -118,7 +131,7 @@ int S_OGG_Callback_seek(void *datasource, ogg_int64_t offset, int whence)
 	// check if input is valid
 	if (!datasource)
 	{
-		errno = EBADF; 
+		errno = OGG_EBADF; 
 		return -1;
 	}
 
@@ -179,7 +192,7 @@ int S_OGG_Callback_seek(void *datasource, ogg_int64_t offset, int whence)
 		default :
 		{
 			// unknown whence, so we return an error
-			errno = EINVAL;
+			errno = OGG_EINVAL;
 			return -1;
 		}
 	}
@@ -206,7 +219,7 @@ long S_OGG_Callback_tell(void *datasource)
 	// check if input is valid
 	if (!datasource)
 	{
-		errno = EBADF;
+		errno = OGG_EBADF;
 		return -1;
 	}
 

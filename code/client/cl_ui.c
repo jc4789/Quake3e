@@ -486,7 +486,7 @@ static void LAN_ClearPing( int n ) {
 LAN_GetPing
 ====================
 */
-static void LAN_GetPing( int n, char *buf, int buflen, int *pingtime ) {
+static void LAN_GetPing( int n, char *buf, int buflen, int32_t *pingtime ) {
 	CL_GetPing( n, buf, buflen, pingtime );
 }
 

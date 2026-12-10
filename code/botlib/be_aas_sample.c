@@ -723,7 +723,7 @@ aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, int presencetype,
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-int AAS_TraceAreas(vec3_t start, vec3_t end, int *areas, vec3_t *points, int maxareas)
+int AAS_TraceAreas(vec3_t start, vec3_t end, int32_t *areas, vec3_t *points, int maxareas)
 {
 	int side, nodenum, tmpplanenum;
 	int numareas;
@@ -1339,7 +1339,7 @@ aas_link_t *AAS_LinkEntityClientBBox(vec3_t absmins, vec3_t absmaxs, int entnum,
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-int AAS_BBoxAreas(vec3_t absmins, vec3_t absmaxs, int *areas, int maxareas)
+int AAS_BBoxAreas(vec3_t absmins, vec3_t absmaxs, int32_t *areas, int maxareas)
 {
 	aas_link_t *linkedareas, *link;
 	int num;

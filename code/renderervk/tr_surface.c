@@ -826,7 +826,7 @@ RB_SurfaceMesh
 static void RB_SurfaceMesh(md3Surface_t *surface) {
 	int				j;
 	float			backlerp;
-	int				*triangles;
+	int32_t			*triangles;
 	float			*texCoords;
 	int				indexes;
 	int				Bob, Doug;
@@ -850,7 +850,7 @@ static void RB_SurfaceMesh(md3Surface_t *surface) {
 
 	LerpMeshVertexes (surface, backlerp);
 
-	triangles = (int *) ((byte *)surface + surface->ofsTriangles);
+	triangles = (int32_t *) ((byte *)surface + surface->ofsTriangles);
 	indexes = surface->numTriangles * 3;
 	Bob = tess.numIndexes;
 	Doug = tess.numVertexes;
@@ -964,7 +964,7 @@ static void RB_SurfaceFace( const srfSurfaceFace_t *surf ) {
 			tess.texCoords[1][ndx][0] = v[5];
 			tess.texCoords[1][ndx][1] = v[6];
 		}
-		* ( unsigned int * ) &tess.vertexColors[ndx] = * ( unsigned int * ) &v[7];
+		* ( uint32_t * ) &tess.vertexColors[ndx] = * ( uint32_t * ) &v[7];
 #ifdef USE_LEGACY_DLIGHTS
 		tess.vertexDlightBits[ndx] = dlightBits;
 #endif

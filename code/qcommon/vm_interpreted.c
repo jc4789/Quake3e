@@ -38,8 +38,8 @@ void VM_StackTrace( vm_t *vm, int programCounter, int programStack ) {
 	count = 0;
 	do {
 		Com_Printf( "%s\n", VM_ValueToSymbol( vm, programCounter ) );
-		programStack =  *(int *)&vm->dataBase[programStack+4];
-		programCounter = *(int *)&vm->dataBase[programStack];
+		programStack =  *(int32_t *)&vm->dataBase[programStack+4];
+		programCounter = *(int32_t *)&vm->dataBase[programStack];
 	} while ( programCounter != -1 && ++count < 32 );
 
 }
@@ -154,7 +154,7 @@ an OP_ENTER instruction, which will subtract space for
 locals from sp
 ==============
 */
-int VM_CallInterpreted2( vm_t *vm, int nargs, int32_t *args ) {
+int32_t VM_CallInterpreted2( vm_t *vm, int nargs, int32_t *args ) {
 	int32_t	stack[MAX_OPSTACK_SIZE];
 	int32_t	*opStack, *opStackTop;
 	int32_t	programStack;
@@ -186,7 +186,7 @@ int VM_CallInterpreted2( vm_t *vm, int nargs, int32_t *args ) {
 	opStackTop = stack + ARRAY_LEN( stack ) - 1;
 
 	programStack -= (MAX_VMMAIN_CALL_ARGS + 2) * sizeof( int32_t );
-	img = (int*)&image[ programStack ];
+	img = (int32_t*)&image[ programStack ];
 	for ( i = 0; i < nargs; i++ ) {
 		img[ i + 2 ] = args[ i ];
 	}
@@ -247,7 +247,7 @@ nextInstruction2:
 
 		case OP_CALL:
 			// save current program counter
-			*(int *)&image[ programStack ] = ci - inst;
+			*(int32_t *)&image[ programStack ] = ci - inst;
 
 			// jump to the location on the stack
 			if ( r0.i < 0 ) {
@@ -257,9 +257,9 @@ nextInstruction2:
 				vm->programStack = programStack - 8;
 				*(int32_t *)&image[ programStack + 4 ] = ~r0.i;
 				{
-#if __WORDSIZE == 64
-					// the vm has ints on the stack, we expect
-					// longs so we have to convert it
+#if INTPTR_MAX > INT32_MAX
+					// the vm has 32-bit ints on the stack, we expect
+					// intptr_t so we have to convert it
 					intptr_t argarr[16];
 					int argn;
 					for ( argn = 0; argn < ARRAY_LEN( argarr ); ++argn ) {
@@ -440,7 +440,7 @@ nextInstruction2:
 			break;
 
 		case OP_STORE4:
-			*(int *)&image[ r1.i & dataMask ] = r0.i;
+			*(int32_t *)&image[ r1.i & dataMask ] = r0.i;
 			opStack -= 2;
 			break;
 
@@ -452,7 +452,7 @@ nextInstruction2:
 
 		case OP_BLOCK_COPY:
 			{
-				int		*src, *dest;
+				int32_t	*src, *dest;
 				int		count, srci, desti;
 
 				count = v0;
@@ -462,8 +462,8 @@ nextInstruction2:
 				count = ((srci + count) & dataMask) - srci;
 				count = ((desti + count) & dataMask) - desti;
 
-				src = (int *)&image[ srci ];
-				dest = (int *)&image[ desti ];
+				src = (int32_t *)&image[ srci ];
+				dest = (int32_t *)&image[ desti ];
 
 				memcpy( dest, src, count );
 				opStack -= 2;

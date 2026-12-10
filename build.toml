@@ -1,0 +1,46 @@
+# Quake3e を Nocturne のプログラムにするビルドの宣言（Nocturne の docs/build.md）。OS の木の外で、SDK の見出しと
+# OS の .NLIB だけを使う。
+
+[profile.release]
+optimize = "fast"
+debug = "lines"
+
+[program.quake3e]
+sources = [
+  "code/client",
+  "code/server",
+  "code/qcommon",
+  "code/botlib",
+  "code/renderervk",
+  "code/renderercommon",
+  "code/libjpeg",
+  "code/libogg/src",
+  "code/libvorbis/lib",
+  "code/nocturne",
+]
+exclude = [
+  "code/client/cl_curl.c",
+  "code/server/sv_rankings.c",
+  "code/qcommon/net_ip.c",
+  "code/qcommon/vm_aarch64.c",
+  "code/qcommon/vm_armv7l.c",
+  "code/qcommon/vm_powerpc.c",
+  "code/qcommon/vm_x86.c",
+  "code/renderervk/shaders",
+]
+headers = [ "code/libogg/include", "code/libvorbis/include", "code/libvorbis/lib" ]
+defines = [ "NDEBUG", "USE_VULKAN_API", "USE_OGG_VORBIS", "NO_VM_COMPILED" ]
+sdk = "/home/julia/Nocturne-OS/build/folder/SDK"
+os_libraries = [ "core", "c", "ui", "audio", "net", "vulkan" ]
+attach = [ { name = "program", file = "code/nocturne/program.toml" } ]
+warnings = "none"
+error_limit = 0
+
+[program.quake3e.group.botlib]
+sources = [ "code/botlib" ]
+defines = [ "BOTLIB" ]
+
+[program.quake3e.group.nocturne]
+sources = [ "code/nocturne" ]
+warnings = "extra"
+warning_rules = [ "unused-parameter=off", "sign-compare=off" ]

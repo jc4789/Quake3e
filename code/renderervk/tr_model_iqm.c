@@ -272,7 +272,8 @@ qboolean R_LoadIQM( model_t *mod, void *buffer, int filesize, const char *mod_na
 		}
 		vertexarray = (iqmVertexArray_t *)((byte *)header + header->ofs_vertexarrays);
 		for( i = 0; i < header->num_vertexarrays; i++, vertexarray++ ) {
-			int	n, *intPtr;
+			int	n;
+			int32_t	*intPtr;	// IQM_INT, IQM_UINT and IQM_FLOAT values are 4 bytes
 
 			if( vertexarray->size <= 0 || vertexarray->size > 4 ) {
 				return qfalse;
@@ -292,12 +293,12 @@ qboolean R_LoadIQM( model_t *mod, void *buffer, int filesize, const char *mod_na
 			case IQM_FLOAT:
 				// 4-byte swap
 				if( IQM_CheckRange( header, vertexarray->offset,
-						    header->num_vertexes, vertexarray->size * sizeof(int) ) ) {
+						    header->num_vertexes, vertexarray->size * sizeof(int32_t) ) ) {
 					return qfalse;
 				}
 				// total number of values
 				n = header->num_vertexes * vertexarray->size;
-				intPtr = (int *)((byte *)header + vertexarray->offset);
+				intPtr = (int32_t *)((byte *)header + vertexarray->offset);
 				for( j = 0; j < n; j++, intPtr++ ) {
 					LL( *intPtr );
 				}
@@ -450,7 +451,7 @@ qboolean R_LoadIQM( model_t *mod, void *buffer, int filesize, const char *mod_na
 					for( k = 0; k < j; k++ ) {
 						int influence = mesh->first_vertex + k;
 
-						if( *(int*)&blendIndexes[4*influence] != *(int*)&blendIndexes[4*vtx] ) {
+						if( *(int32_t*)&blendIndexes[4*influence] != *(int32_t*)&blendIndexes[4*vtx] ) {
 							continue;
 						}
 
@@ -462,7 +463,7 @@ qboolean R_LoadIQM( model_t *mod, void *buffer, int filesize, const char *mod_na
 								break;
 							}
 						} else {
-							if ( *(int*)&blendWeights.b[4*influence] == *(int*)&blendWeights.b[4*vtx] ) {
+							if ( *(int32_t*)&blendWeights.b[4*influence] == *(int32_t*)&blendWeights.b[4*vtx] ) {
 								break;
 							}
 						}
@@ -786,7 +787,7 @@ qboolean R_LoadIQM( model_t *mod, void *buffer, int filesize, const char *mod_na
 					for( k = 0; k < surface->num_influences; k++ ) {
 						influence = surface->first_influence + k;
 
-						if( *(int*)&iqmData->influenceBlendIndexes[4*influence] != *(int*)&blendIndexes[4*vtx] ) {
+						if( *(int32_t*)&iqmData->influenceBlendIndexes[4*influence] != *(int32_t*)&blendIndexes[4*vtx] ) {
 							continue;
 						}
 
@@ -798,7 +799,7 @@ qboolean R_LoadIQM( model_t *mod, void *buffer, int filesize, const char *mod_na
 								break;
 							}
 						} else {
-							if ( *(int*)&iqmData->influenceBlendWeights.b[4*influence] == *(int*)&blendWeights.b[4*vtx] ) {
+							if ( *(int32_t*)&iqmData->influenceBlendWeights.b[4*influence] == *(int32_t*)&blendWeights.b[4*vtx] ) {
 								break;
 							}
 						}

@@ -1,6 +1,10 @@
 #pragma once
 
+#ifdef __nocturne__
+#include <nocturne/vulkan.h>
+#else
 #include "../renderercommon/vulkan/vulkan.h"
+#endif
 #include "tr_common.h"
 
 #define MAX_SWAPCHAIN_IMAGES 8

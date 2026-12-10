@@ -21,28 +21,34 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-// Nocturne の網：qcommon/net_ip.c が持つ関数を、Nocturne の UDP と名前引きの上に置く。
-// UDP の socket は一つで、両方の family（IPv4、IPv6）の全部の住所に立つ（nocturne.core の net の udp_open）。
+// Nocturne の網：qcommon/net_ip.c が持つ関数を、net.NLIB の UDP と名前引きの上に置く。
+// UDP の socket は一つで、両方の family（IPv4、IPv6）の全部の住所に立つ。受けは socket の見張り（N_SOCKET_RECEIVABLE）の
+// 完了で待ち、名前引きの仕事の完了も同じ待ち行列へ来る。
 // 住所が取る port は、netadr_t の約束どおり網の順（BigShort）で持ち、endpoint の port は機械の順。
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 #include "../client/client.h"
 
-#include <nocturne/core.h>
+#include <nocturne/net.h>
 #include "nocturne_local.h"
 
-#define MAX_LOCAL_ADDRESSES 64
 #define MAX_RESOLVED 16
 
 // LAN の探しで NA_MULTICAST6 が指す群（IPv6、範囲は admin-local）。
 #define MULTICAST6_GROUP "ff04::696f:7175:616b:6533"
 
+// 待ち行列の完了の key
+#define KEY_SOCKET 1
+#define KEY_LOOKUP 2
+
 static cvar_t *net_enabled;
 static cvar_t *net_port;
 static cvar_t *net_dropsim;
 
-static n_udp udpSocket = { -1 };
+static n_handle netClass;		// 網の級（socket を開く権利）。0 は開いていない
+static n_handle udpSocket;		// 0 は開いていない
+static n_handle completions;	// 0 は作っていない
 static qboolean networkingEnabled = qfalse;
 static qboolean multicastJoined = qfalse;
 
@@ -57,17 +63,40 @@ static uint16_t PortToNet( uint16_t port )
 }
 
 
+static n_text Text( const char *s )
+{
+	return (n_text){ (const uint8_t *)s, strlen( s ) };
+}
+
+
+// 完了の待ち行列。一度作れば、プロセスの終わりまで使う。
+static n_handle Completions( void )
+{
+	if ( !completions ) {
+		// 輪は 1 ページ分（溢れた完了はカーネルの溢れの列で待つ）
+		N_FRAME_OF( struct n_completion_queue_create ) params = {
+			n_frame_head( N_COMPLETION_QUEUE_CREATE_SCHEMA, sizeof( struct n_completion_queue_create ), 0 ),
+			{ n_memory_page_bytes() / sizeof( struct n_completion ), 0 } };
+		const struct n_frames frames = { &params.head, sizeof( params ), NULL, 0 };
+
+		if ( n_object_create( N_TEXT( N_TYPE_COMPLETION_QUEUE ), n_process_startup()->job, &frames, &completions ) < 0 )
+			completions = 0;
+	}
+	return completions;
+}
+
+
 // NUL で終わる text が住所の文字なら *ip に読んで真。
 static qboolean ParseIp( const char *text, struct n_net_ip *ip )
 {
-	return n_net_ip_parse( text, strlen( text ), ip ) >= 0 ? qtrue : qfalse;
+	return n_net_ip_parse( Text( text ), ip ) >= 0 ? qtrue : qfalse;
 }
 
 
 // ip の文字を text に NUL で終えて書く。書けなければ偽で、text は空。
 static qboolean FormatIp( const struct n_net_ip *ip, char *text, size_t capacity )
 {
-	n_result n = n_net_ip_format( ip, text, capacity - 1 );
+	n_result n = n_net_ip_text( ip, (uint8_t *)text, capacity - 1 );
 
 	if ( n < 0 || (size_t)n >= capacity ) {
 		text[0] = '\0';
@@ -87,18 +116,18 @@ static void EndpointToNetadr( const struct n_net_endpoint *ep, netadr_t *a )
 {
 	Com_Memset( a, 0, sizeof( *a ) );
 
-	if ( ep->ip.family == N_NET_FAMILY_IPV4 ) {
+	if ( ep->ip.family == N_NET_IPV4 ) {
 		a->type = NA_IP;
 		Com_Memcpy( a->ipv._4, ep->ip.bytes, 4 );
-	} else if ( ep->ip.family == N_NET_FAMILY_IPV6 ) {
+	} else if ( ep->ip.family == N_NET_IPV6 ) {
 		a->type = NA_IP6;
 		Com_Memcpy( a->ipv._6, ep->ip.bytes, 16 );
-		a->scope_id = ep->ip.zone;
+		a->scope_id = (uint32_t)ep->ip.zone;
 	} else {
 		a->type = NA_BAD;
 		return;
 	}
-	a->port = PortToNet( ep->port );
+	a->port = PortToNet( (uint16_t)ep->port );
 }
 
 
@@ -108,11 +137,11 @@ static qboolean NetadrToEndpoint( const netadr_t *a, struct n_net_endpoint *ep )
 
 	switch ( a->type ) {
 	case NA_IP:
-		ep->ip.family = N_NET_FAMILY_IPV4;
+		ep->ip.family = N_NET_IPV4;
 		Com_Memcpy( ep->ip.bytes, a->ipv._4, 4 );
 		break;
 	case NA_IP6:
-		ep->ip.family = N_NET_FAMILY_IPV6;
+		ep->ip.family = N_NET_IPV6;
 		Com_Memcpy( ep->ip.bytes, a->ipv._6, 16 );
 		ep->ip.zone = a->scope_id;
 		break;
@@ -129,6 +158,51 @@ static qboolean NetadrToEndpoint( const netadr_t *a, struct n_net_endpoint *ep )
 
 
 /*
+===================
+名前引き
+
+name の住所を found へ max まで書き、数を返す（引けなければ負）。答えは family ごとに届き、最後の答えで終わる。
+===================
+*/
+static int Lookup( const char *name, uint64_t families, struct n_net_ip *found, int max )
+{
+	struct n_net_task *task;
+	n_handle cq = Completions();
+	int count = 0;
+	qboolean last = qfalse, ok = qfalse;
+
+	if ( !cq || n_net_lookup( 0, Text( name ), families, NULL, cq, KEY_LOOKUP, &task ) < 0 )
+		return -1;
+
+	while ( !last ) {
+		struct n_net_answer *answer;
+		n_result r = n_net_lookup_take( task, &answer );
+
+		if ( r == -N_ERR_NOT_READY ) {
+			struct n_completion completion;
+			if ( n_cq_wait( cq, &completion, 1, 1, N_CLOCK_NEVER ) < 0 )
+				break;
+			continue;
+		}
+		if ( r < 0 )
+			break;
+
+		if ( answer->status == N_NET_LOOKUP_OK ) {
+			uint64_t i;
+			ok = qtrue;
+			for ( i = 0; i < answer->count && count < max; i++ )
+				found[ count++ ] = answer->addresses[i];
+		}
+		last = answer->last ? qtrue : qfalse;
+		n_free( answer );
+	}
+
+	n_net_task_end( task );
+	return ok ? count : -1;
+}
+
+
+/*
 =============
 Sys_StringToAdr
 
@@ -138,41 +212,36 @@ port の番号は読まず、住所だけを読む。
 qboolean Sys_StringToAdr( const char *s, netadr_t *a, netadrtype_t family )
 {
 	struct n_net_ip found[MAX_RESOLVED];
-	struct n_dns_result result = { .bytes = sizeof( result ) };
 	struct n_net_endpoint ep;
-	n_dns_family families = 0;
-	n_result r;
-	int i, pick;
+	uint64_t families = 0;
+	int i, pick, count;
 
 	if ( family == NA_IP )
-		families = N_DNS_FAMILY_IPV4;
+		families = N_NET_LOOKUP_IPV4;
 	else if ( family == NA_IP6 )
-		families = N_DNS_FAMILY_IPV6;
+		families = N_NET_LOOKUP_IPV6;
 	else {
 		if ( !( net_enabled->integer & NET_ENABLEV4 ) )
-			families = N_DNS_FAMILY_IPV6;
+			families = N_NET_LOOKUP_IPV6;
 		else if ( !( net_enabled->integer & NET_ENABLEV6 ) )
-			families = N_DNS_FAMILY_IPV4;
+			families = N_NET_LOOKUP_IPV4;
 	}
 
 	Com_Memset( &ep, 0, sizeof( ep ) );
-	if ( ParseIp( s, &ep.ip ) ) {
-		found[0] = ep.ip;
-		r = 1;
+	if ( ParseIp( s, &found[0] ) ) {
+		count = 1;
 	} else {
-		r = n_net_resolve( s, strlen( s ), families, NULL, N_CLOCK_NEVER, NULL, 0, found, MAX_RESOLVED, &result );
-		if ( r < 0 ) {
+		count = Lookup( s, families, found, MAX_RESOLVED );
+		if ( count < 0 ) {
 			Com_Printf( "%s: %s の名前を引けない\n", __func__, s );
 			return qfalse;
 		}
-		if ( r > MAX_RESOLVED )
-			r = MAX_RESOLVED;
 	}
 
 	// net_enabled が IPv6 を先にする（bit 4）のでなければ IPv4 を選ぶ
 	pick = -1;
-	for ( i = 0; i < r; i++ ) {
-		qboolean v6 = found[i].family == N_NET_FAMILY_IPV6;
+	for ( i = 0; i < count; i++ ) {
+		qboolean v6 = found[i].family == N_NET_IPV6;
 		if ( v6 && !( net_enabled->integer & NET_ENABLEV6 ) )
 			continue;
 		if ( !v6 && !( net_enabled->integer & NET_ENABLEV4 ) )
@@ -322,30 +391,30 @@ qboolean NET_IsLocalAddress( const netadr_t *adr )
 /*
 ===================
 この機械の住所
+
+網の級の問い "addresses" の答え（n_free で返す）と、その住所の数。網の級が無ければ NULL と 0。
 ===================
 */
-static int LocalAddresses( struct n_net_address *out, int max )
+static struct n_frame *LocalAddresses( const struct n_net_address **list, int *count )
 {
-	n_result count;
-	int i;
+	struct n_frame *answer;
 
-	for ( i = 0; i < max; i++ ) {
-		Com_Memset( &out[i], 0, sizeof( out[i] ) );
-		out[i].bytes = sizeof( out[i] );
-	}
-	count = n_net_addresses( out, (size_t)max, sizeof( out[0] ) );
-	if ( count < 0 )
-		return 0;
-	return count < max ? (int)count : max;
+	*list = NULL;
+	*count = 0;
+	if ( !netClass || Nocturne_Query( netClass, N_TEXT( N_NET_QUERY_ADDRESSES ), N_NET_ADDRESSES_SCHEMA, 0, &answer ) < 0 )
+		return NULL;
+	*list = n_frame_payload( answer );
+	*count = (int)( answer->payload_bytes / sizeof( struct n_net_address ) );
+	return answer;
 }
 
 
-static qboolean SamePrefix( const struct n_net_ip *a, const struct n_net_ip *b, int bits )
+static qboolean SamePrefix( const struct n_net_ip *a, const struct n_net_ip *b, uint64_t bits )
 {
-	int whole = bits >> 3;
-	int rest = bits & 7;
+	uint64_t whole = bits >> 3;
+	uint64_t rest = bits & 7;
 
-	if ( a->family != b->family )
+	if ( a->family != b->family || whole > sizeof( a->bytes ) )
 		return qfalse;
 	if ( memcmp( a->bytes, b->bytes, whole ) != 0 )
 		return qfalse;
@@ -367,8 +436,10 @@ LAN のクライアントには rate の変数を使わない。
 */
 qboolean Sys_IsLANAddress( const netadr_t *adr )
 {
-	struct n_net_address local[MAX_LOCAL_ADDRESSES];
+	const struct n_net_address *local;
 	struct n_net_endpoint ep;
+	struct n_frame *answer;
+	qboolean lan = qfalse;
 	int i, count;
 
 	if ( adr->type == NA_LOOPBACK )
@@ -395,13 +466,14 @@ qboolean Sys_IsLANAddress( const netadr_t *adr )
 	if ( !NetadrToEndpoint( adr, &ep ) )
 		return qfalse;
 
-	count = LocalAddresses( local, MAX_LOCAL_ADDRESSES );
-	for ( i = 0; i < count; i++ ) {
+	answer = LocalAddresses( &local, &count );
+	for ( i = 0; i < count && !lan; i++ ) {
 		if ( SamePrefix( &local[i].ip, &ep.ip, local[i].prefix ) )
-			return qtrue;
+			lan = qtrue;
 	}
+	n_free( answer );
 
-	return qfalse;
+	return lan;
 }
 
 
@@ -412,19 +484,21 @@ Sys_ShowIP
 */
 void Sys_ShowIP( void )
 {
-	struct n_net_address local[MAX_LOCAL_ADDRESSES];
-	char text[N_NET_IP_TEXT_MAX + 1];
+	const struct n_net_address *local;
+	struct n_frame *answer;
+	char text[NET_ADDRSTRMAXLEN];
 	int i, count;
 
-	count = LocalAddresses( local, MAX_LOCAL_ADDRESSES );
+	answer = LocalAddresses( &local, &count );
 	for ( i = 0; i < count; i++ ) {
 		if ( !FormatIp( &local[i].ip, text, sizeof( text ) ) )
 			continue;
-		if ( local[i].ip.family == N_NET_FAMILY_IPV4 )
+		if ( local[i].ip.family == N_NET_IPV4 )
 			Com_Printf( "IP: %s\n", text );
 		else
 			Com_Printf( "IP6: %s\n", text );
 	}
+	n_free( answer );
 }
 
 
@@ -435,7 +509,9 @@ Sys_SendPacket
 */
 static void SendTo( const struct n_net_endpoint *to, int length, const void *data, qboolean quiet )
 {
-	n_result r = n_udp_send( udpSocket, to, data, (size_t)length );
+	const struct n_net_send send = { *to, data, (uint64_t)length };
+	const struct n_net_send_list list = { &send, 1 };
+	n_result r = n_handle_call( udpSocket, N_UDP_SEND, (void *)&list, sizeof( list ) );
 
 	// 送りの量が上限ならパケットを捨てる
 	if ( r < 0 && r != -N_ERR_NOT_READY && !quiet )
@@ -443,29 +519,32 @@ static void SendTo( const struct n_net_endpoint *to, int length, const void *dat
 }
 
 
-// 網の全体への broadcast はネットワークのケイパビリティが要るので、プログラムは網ごとの directed broadcast へ送る。
+// 網の全体への broadcast はネットワークの構成の権利が要るので、プログラムは網ごとの directed broadcast へ送る。
 static void SendBroadcast( const struct n_net_endpoint *to, int length, const void *data )
 {
-	struct n_net_address local[MAX_LOCAL_ADDRESSES];
+	const struct n_net_address *local;
+	struct n_frame *answer;
 	int i, count;
 
-	count = LocalAddresses( local, MAX_LOCAL_ADDRESSES );
+	answer = LocalAddresses( &local, &count );
 	for ( i = 0; i < count; i++ ) {
 		struct n_net_endpoint target = *to;
-		int bits = local[i].prefix, byteIndex;
+		uint64_t bits = local[i].prefix;
+		int byteIndex;
 
-		if ( local[i].ip.family != N_NET_FAMILY_IPV4 || local[i].state != N_NET_ADDRESS_STATE_PREFERRED || bits >= 32 )
+		if ( local[i].ip.family != N_NET_IPV4 || local[i].state != N_NET_PREFERRED || bits >= 32 )
 			continue;
 
 		target.ip = local[i].ip;
 		for ( byteIndex = 0; byteIndex < 4; byteIndex++ ) {
-			int hostBits = 8 * ( byteIndex + 1 ) - bits;
+			int64_t hostBits = 8 * ( byteIndex + 1 ) - (int64_t)bits;
 			if ( hostBits <= 0 )
 				continue;
 			target.ip.bytes[byteIndex] |= hostBits >= 8 ? 0xff : (byte)( 0xff >> ( 8 - hostBits ) );
 		}
 		SendTo( &target, length, data, qtrue );
 	}
+	n_free( answer );
 }
 
 
@@ -484,7 +563,7 @@ void Sys_SendPacket( int length, const void *data, const netadr_t *to )
 		return;
 	}
 
-	if ( udpSocket.handle < 0 )
+	if ( !udpSocket )
 		return;
 
 	if ( to->type == NA_MULTICAST6 && ( net_enabled->integer & NET_DISABLEMCAST ) )
@@ -492,7 +571,7 @@ void Sys_SendPacket( int length, const void *data, const netadr_t *to )
 
 	if ( to->type == NA_BROADCAST ) {
 		Com_Memset( &ep, 0, sizeof( ep ) );
-		ep.ip.family = N_NET_FAMILY_IPV4;
+		ep.ip.family = N_NET_IPV4;
 		ep.port = PortToHost( to->port );
 		SendBroadcast( &ep, length, data );
 		return;
@@ -509,40 +588,38 @@ void Sys_SendPacket( int length, const void *data, const netadr_t *to )
 ==================
 NET_Event
 
-socket に着いて待っている datagram を全部渡す。
+socket に着いて待っている datagram を全部渡す。一つでも渡せば真。
 ==================
 */
-static void NET_Event( void )
+static qboolean NET_Event( void )
 {
 	byte bufData[ MAX_MSGLEN_BUF ];
+	qboolean delivered = qfalse;
 	netadr_t from;
 	msg_t netmsg;
 
-	while ( 1 ) {
-		struct n_udp_received info;
-		n_result r;
+	while ( udpSocket ) {
+		struct n_net_received got = { .data = bufData, .capacity = MAX_MSGLEN };
+		struct n_net_receive_list list = { &got, 1 };
 
-		MSG_Init( &netmsg, bufData, MAX_MSGLEN );
-		Com_Memset( &info, 0, sizeof( info ) );
-		info.bytes = sizeof( info );
-
-		r = n_udp_receive( udpSocket, netmsg.data, (size_t)netmsg.maxsize, &info );
-		if ( r == -N_ERR_NOT_READY || r == -N_ERR_CLOSED )
+		if ( n_handle_call( udpSocket, N_UDP_RECEIVE, &list, sizeof( list ) ) != 1 )
 			break;
-		if ( r < 0 )
-			continue; // 送った datagram への誤りの知らせ。socket はそのまま使える
 
-		if ( r >= netmsg.maxsize ) {
-			EndpointToNetadr( &info.from, &from );
+		// 送った datagram への誤りの知らせ。socket はそのまま使える
+		if ( got.reason )
+			continue;
+
+		EndpointToNetadr( &got.from, &from );
+		if ( from.type == NA_BAD )
+			continue;
+
+		if ( got.bytes >= MAX_MSGLEN ) {
 			Com_Printf( "%s から大きすぎるパケット\n", NET_AdrToString( &from ) );
 			continue;
 		}
 
-		EndpointToNetadr( &info.from, &from );
-		if ( from.type == NA_BAD )
-			continue;
-
-		netmsg.cursize = (int)r;
+		MSG_Init( &netmsg, bufData, MAX_MSGLEN );
+		netmsg.cursize = (int)got.bytes;
 		netmsg.readcount = 0;
 
 		if ( net_dropsim->value > 0.0f && net_dropsim->value <= 100.0f ) {
@@ -551,11 +628,14 @@ static void NET_Event( void )
 				continue;
 		}
 
+		delivered = qtrue;
 		if ( com_sv_running->integer || com_dedicated->integer )
 			Com_RunAndTimeServerPacket( &from, &netmsg );
 		else
 			CL_PacketEvent( &from, &netmsg );
 	}
+
+	return delivered;
 }
 
 
@@ -570,22 +650,25 @@ timeout マイクロ秒か、網に何かが着くまで止まる。
 */
 qboolean NET_Sleep( int timeout )
 {
+	struct n_completion completion[16];
 	uint64_t deadline;
 
 	if ( timeout < 0 )
 		timeout = 0;
 
-	deadline = n_clock_after( (uint64_t)timeout * 1000 );
+	deadline = n_clock_after( (uint64_t)timeout * N_NS_PER_US );
 
-	if ( udpSocket.handle < 0 ) {
+	if ( !udpSocket ) {
 		n_sleep_until( deadline );
 		return qtrue;
 	}
 
-	if ( n_net_wait( (n_handle){ udpSocket.handle }, N_EVENT_RECEIVABLE, deadline, NULL, 0 ) > 0 ) {
-		NET_Event();
+	// 見張りは、着いた時に完了を置く：先に着いている物を渡してから待つ
+	if ( NET_Event() )
 		return qfalse;
-	}
+
+	if ( n_cq_wait( completions, completion, ARRAY_LEN( completion ), 1, deadline ) > 0 && NET_Event() )
+		return qfalse;
 
 	return qtrue;
 }
@@ -595,29 +678,35 @@ qboolean NET_Sleep( int timeout )
 ====================
 IPv6 multicast
 
-LAN のサーバーの探しは MULTICAST6_GROUP へ送り、サーバーは全部の adapter でその群に入る。
+LAN のサーバーの探しは MULTICAST6_GROUP へ送り、サーバーは link-local の住所を持つ全部の adapter でその群に入る。
 ====================
 */
 static void MulticastMembership( qboolean enter )
 {
-	struct n_net_address local[MAX_LOCAL_ADDRESSES];
-	struct n_net_ip group;
+	const struct n_net_address *local;
+	struct n_frame *answer;
+	struct n_net_join join;
 	int i, count;
 
-	if ( !ParseIp( MULTICAST6_GROUP, &group ) )
+	Com_Memset( &join, 0, sizeof( join ) );
+	if ( !ParseIp( MULTICAST6_GROUP, &join.group ) )
 		return;
+	join.join = enter ? 1 : 0;
 
-	count = LocalAddresses( local, MAX_LOCAL_ADDRESSES );
+	answer = LocalAddresses( &local, &count );
 	for ( i = 0; i < count; i++ ) {
-		if ( local[i].ip.family == N_NET_FAMILY_IPV6 && n_net_ip_is_link_local( &local[i].ip ) > 0 )
-			n_udp_join( udpSocket, &group, local[i].adapter, enter ? 1 : 0 );
+		if ( local[i].ip.family == N_NET_IPV6 && ( n_net_ip_class( &local[i].ip ) & N_NET_IP_LINK_LOCAL ) ) {
+			join.adapter = local[i].adapter;
+			n_handle_call( udpSocket, N_UDP_JOIN, &join, sizeof( join ) );
+		}
 	}
+	n_free( answer );
 }
 
 
 void NET_JoinMulticast6( void )
 {
-	if ( udpSocket.handle < 0 || multicastJoined || ( net_enabled->integer & NET_DISABLEMCAST ) )
+	if ( !udpSocket || multicastJoined || ( net_enabled->integer & NET_DISABLEMCAST ) )
 		return;
 
 	MulticastMembership( qtrue );
@@ -627,7 +716,7 @@ void NET_JoinMulticast6( void )
 
 void NET_LeaveMulticast6( void )
 {
-	if ( udpSocket.handle < 0 || !multicastJoined )
+	if ( !udpSocket || !multicastJoined )
 		return;
 
 	MulticastMembership( qfalse );
@@ -650,18 +739,35 @@ static void NET_OpenSocket( void )
 	if ( !families )
 		return;
 
+	if ( !netClass && n_net_open( 0, &netClass ) < 0 ) {
+		netClass = 0;
+		Com_Printf( "警告：網を使えない\n" );
+		return;
+	}
+	if ( !Completions() ) {
+		Com_Printf( "警告：完了の待ち行列を作れない\n" );
+		return;
+	}
+
 	for ( i = 0; i < 10; i++ ) {
-		struct n_net_endpoint local;
+		struct n_net_udp_open open;
+		n_result r;
 
-		Com_Memset( &local, 0, sizeof( local ) );
-		local.ip.family = families == NET_ENABLEV4 ? N_NET_FAMILY_IPV4 : families == NET_ENABLEV6 ? N_NET_FAMILY_IPV6 : N_NET_FAMILY_ANY;
-		local.port = (uint16_t)( port + i );
+		Com_Memset( &open, 0, sizeof( open ) );
+		open.local.ip.family = families == NET_ENABLEV4 ? N_NET_IPV4 : families == NET_ENABLEV6 ? N_NET_IPV6 : N_NET_ANY;
+		open.local.port = (uint64_t)( port + i );
 
-		if ( n_udp_open( &local, &udpSocket ) >= 0 ) {
-			Cvar_SetIntegerValue( "net_port", port + i );
-			return;
+		r = n_handle_call( netClass, N_NET_UDP_OPEN, &open, sizeof( open ) );
+		if ( r < 0 )
+			continue;
+		udpSocket = (n_handle)r;
+		if ( n_handle_watch( udpSocket, N_SOCKET_RECEIVABLE, completions, KEY_SOCKET ) < 0 ) {
+			n_handle_close( udpSocket );
+			udpSocket = 0;
+			break;
 		}
-		udpSocket.handle = -1;
+		Cvar_SetIntegerValue( "net_port", port + i );
+		return;
 	}
 
 	Com_Printf( "警告：UDP の socket を開けない\n" );
@@ -670,10 +776,10 @@ static void NET_OpenSocket( void )
 
 static void NET_CloseSocket( void )
 {
-	if ( udpSocket.handle >= 0 ) {
+	if ( udpSocket ) {
 		multicastJoined = qfalse;
-		n_handle_close( (n_handle){ udpSocket.handle } );
-		udpSocket.handle = -1;
+		n_handle_close( udpSocket );
+		udpSocket = 0;
 	}
 }
 

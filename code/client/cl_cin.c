@@ -1539,8 +1539,9 @@ CIN_ResampleCinematic
 Resample cinematic to 256x256 and store in buf2
 ==================
 */
-static void CIN_ResampleCinematic( int handle, int *buf2 ) {
-	int ix, iy, *buf3, xm, ym, ll;
+static void CIN_ResampleCinematic( int handle, uint32_t *buf2 ) {
+	uint32_t *buf3;
+	int ix, iy, xm, ym, ll;
 	byte	*buf;
 
 	buf = cinTable[handle].buf;
@@ -1552,7 +1553,7 @@ static void CIN_ResampleCinematic( int handle, int *buf2 ) {
 		ll = 9;
 	}
 
-	buf3 = (int*)buf;
+	buf3 = (uint32_t*)buf;
 	if (xm==2 && ym==2) {
 		byte *bc2, *bc3;
 		int	ic, iiy;
@@ -1629,7 +1630,7 @@ void CIN_DrawCinematic( int handle ) {
 #endif
 
 	if (cinTable[handle].dirty && (cinTable[handle].CIN_WIDTH != cinTable[handle].drawX || cinTable[handle].CIN_HEIGHT != cinTable[handle].drawY)) {
-		int *buf2;
+		uint32_t *buf2;
 
 		buf2 = Hunk_AllocateTempMemory( 256*256*4 );
 
@@ -1718,7 +1719,7 @@ void CIN_UploadCinematic( int handle ) {
 
 		// Resample the video if needed
 		if (cinTable[handle].dirty && (cinTable[handle].CIN_WIDTH != cinTable[handle].drawX || cinTable[handle].CIN_HEIGHT != cinTable[handle].drawY))  {
-			int *buf2;
+			uint32_t *buf2;
 
 			buf2 = Hunk_AllocateTempMemory( 256*256*4 );
 

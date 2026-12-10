@@ -510,7 +510,8 @@ static int AAS_ClientMovementPrediction( aas_clientmove_t *move,
 	//float velchange, newvel;
 	//int ax;
 	int n, i, j, pc, step, swimming, crouch, event, jump_frame, areanum;
-	int areas[20], numareas;
+	int numareas;
+	int32_t areas[20];
 	vec3_t points[20];
 	vec3_t org, end, feet, start, stepend, lastorg, wishdir;
 	vec3_t frame_test_vel, old_frame_test_vel, left_test_vel;

@@ -33,7 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define MAX_STRINGFIELD				80
 //field types
 #define FT_CHAR						1			// char
-#define FT_INT							2			// int
+#define FT_INT							2			// int32_t
 #define FT_FLOAT						3			// float
 #define FT_STRING						4			// char [MAX_STRINGFIELD]
 #define FT_STRUCT						6			// struct (sub structure)

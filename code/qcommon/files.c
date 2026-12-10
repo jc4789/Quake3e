@@ -247,8 +247,8 @@ typedef struct pack_s {
 	char			*pakBasename;				// pak0
 	const char		*pakGamename;				// baseq3
 	unzFile			handle;						// handle to zip file
-	int				checksum;					// regular checksum
-	int				pure_checksum;				// checksum for pure
+	int32_t			checksum;					// regular checksum
+	int32_t			pure_checksum;				// checksum for pure
 	int				numfiles;					// number of files in pk3
 	int				referenced;					// referenced file flags
 	qboolean		exclude;					// found in \fs_excludeReference list
@@ -274,7 +274,7 @@ typedef struct pack_s {
 	struct pack_s	*next;
 	struct pack_s	*prev;
 	int				checksumFeed;
-	int				*headerLongs;
+	int32_t			*headerLongs;
 	int				numHeaderLongs;
 #endif
 } pack_t;
@@ -2807,7 +2807,7 @@ static qboolean FS_LoadPakFromFile( FILE *f )
 
 	pack->pakFilename = (char*)( namePtr + pk.namesLen );
 	pack->pakBasename = (char*)( pack->pakFilename + pk.pakNameLen );
-	pack->headerLongs = (int*)( pack->pakBasename + pakBaseLen );
+	pack->headerLongs = (int32_t*)( pack->pakBasename + pakBaseLen );
 
 	strcpy( pack->pakFilename, pakName );
 	strcpy( pack->pakBasename, pakBase );
@@ -3028,7 +3028,7 @@ static pack_t *FS_LoadZipFile( const char *zipfile )
 	unsigned int	i, namelen, hashSize, size;
 	long			hash;
 	int				fs_numHeaderLongs;
-	int				*fs_headerLongs;
+	int32_t			*fs_headerLongs;
 	int				filecount;
 	char			*namePtr;
 	const char		*basename;
@@ -3122,7 +3122,7 @@ static pack_t *FS_LoadZipFile( const char *zipfile )
 	pack->pakBasename = (char*)( pack->pakFilename + PAD( fileNameLen, sizeof( int ) ) );
 
 #ifdef USE_PK3_CACHE
-	fs_headerLongs = (int*)( pack->pakBasename + PAD( baseNameLen, sizeof( int ) ) );
+	fs_headerLongs = (int32_t*)( pack->pakBasename + PAD( baseNameLen, sizeof( int ) ) );
 #else
 	fs_headerLongs = Z_Malloc( ( filecount + 1 ) * sizeof( fs_headerLongs[0] ) );
 #endif
@@ -4971,7 +4971,7 @@ static void FS_CheckIdPaks( void )
 		{
 			founddemo = qtrue;
 
-			if( path->pack->checksum == DEMO_PAK0_CHECKSUM )
+			if( (uint32_t)path->pack->checksum == DEMO_PAK0_CHECKSUM )
 			{
 				Com_Printf( "\n\n"
 						"**************************************************\n"
@@ -4986,7 +4986,7 @@ static void FS_CheckIdPaks( void )
 			&& strlen(pakBasename) == 4 && !Q_stricmpn( pakBasename, "pak", 3 )
 			&& pakBasename[3] >= '0' && pakBasename[3] <= '8')
 		{
-			if( (unsigned int)path->pack->checksum != pak_checksums[pakBasename[3]-'0'] )
+			if( (uint32_t)path->pack->checksum != pak_checksums[pakBasename[3]-'0'] )
 			{
 				FS_PrintSearchPaths();
 
@@ -5874,11 +5874,7 @@ FS_LoadLibrary
 Tries to load libraries within known searchpaths
 =================
 */
-#ifdef __nocturne__
-void *FS_LoadLibrary( const char *name, const char *provider, int major, int minor )
-#else
 void *FS_LoadLibrary( const char *name )
-#endif
 {
 	const searchpath_t *sp = fs_searchpaths;
 	void *libHandle = NULL;
@@ -5889,11 +5885,7 @@ void *FS_LoadLibrary( const char *name )
 		}
 		if ( sp ) {
 			const char *fn = FS_BuildOSPath( sp->dir->path, sp->dir->gamedir, name );
-#ifdef __nocturne__
-			libHandle = Sys_LoadLibrary( fn, provider, major, minor );
-#else
 			libHandle = Sys_LoadLibrary( fn );
-#endif
 			sp = sp->next;
 		}
 	}

@@ -41,12 +41,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 typedef struct bot_goal_s
 {
 	vec3_t origin;				//origin of the goal
-	int areanum;				//area number of the goal
+	int32_t areanum;				//area number of the goal
 	vec3_t mins, maxs;			//mins and maxs of the goal
-	int entitynum;				//number of the goal entity
-	int number;					//goal number
-	int flags;					//goal flags
-	int iteminfo;				//item information
+	int32_t entitynum;				//number of the goal entity
+	int32_t number;					//goal number
+	int32_t flags;					//goal flags
+	int32_t iteminfo;				//item information
 } bot_goal_t;
 
 //reset the whole goal state, but keep the item weights
@@ -72,12 +72,12 @@ int BotGetTopGoal(int goalstate, bot_goal_t *goal);
 //get the second goal on the stack
 int BotGetSecondGoal(int goalstate, bot_goal_t *goal);
 //choose the best long term goal item for the bot
-int BotChooseLTGItem(int goalstate, vec3_t origin, int *inventory, int travelflags);
+int BotChooseLTGItem(int goalstate, vec3_t origin, int32_t *inventory, int travelflags);
 //choose the best nearby goal item for the bot
 //the item may not be further away from the current bot position than maxtime
 //also the travel time from the nearby goal towards the long term goal may not
 //be larger than the travel time towards the long term goal from the current bot position
-int BotChooseNBGItem(int goalstate, vec3_t origin, int *inventory, int travelflags,
+int BotChooseNBGItem(int goalstate, vec3_t origin, int32_t *inventory, int travelflags,
 							bot_goal_t *ltg, float maxtime);
 //returns true if the bot touches the goal
 int BotTouchingGoal(const vec3_t origin, const bot_goal_t *goal);

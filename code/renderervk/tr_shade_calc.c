@@ -1236,7 +1236,7 @@ static void RB_CalcDiffuseColor_scalar( unsigned char *colors )
 	float			*normal;
 	float			incoming;
 	const trRefEntity_t *ent;
-	int				ambientLightInt;
+	uint32_t		ambientLightInt;
 	vec3_t			ambientLight;
 	vec3_t			lightDir;
 	vec3_t			directedLight;
@@ -1253,7 +1253,7 @@ static void RB_CalcDiffuseColor_scalar( unsigned char *colors )
 	for (i = 0 ; i < numVertexes ; i++, normal += 4) {
 		incoming = DotProduct (normal, lightDir);
 		if ( incoming <= 0 ) {
-			*(int *)&colors[i*4] = ambientLightInt;
+			*(uint32_t *)&colors[i*4] = ambientLightInt;
 			continue;
 		} 
 		j = myftol( ambientLight[0] + incoming * directedLight[0] );

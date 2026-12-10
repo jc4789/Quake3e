@@ -1148,7 +1148,8 @@ static int AAS_ReadRouteCache(void)
 
 static void AAS_InitReachabilityAreas(void)
 {
-	int i, j, numareas, areas[MAX_REACHABILITYPASSAREAS];
+	int i, j, numareas;
+	int32_t areas[MAX_REACHABILITYPASSAREAS];
 	int numreachareas;
 	aas_reachability_t *reach;
 	vec3_t start, end;

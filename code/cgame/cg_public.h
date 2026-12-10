@@ -37,23 +37,23 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // but they may not be sent if a client's rate level is exceeded, or
 // they may be dropped by the network.
 typedef struct {
-	int				snapFlags;			// SNAPFLAG_RATE_DELAYED, etc
-	int				ping;
+	int32_t				snapFlags;			// SNAPFLAG_RATE_DELAYED, etc
+	int32_t				ping;
 
-	int				serverTime;		// server time the message is valid for (in msec)
+	int32_t				serverTime;		// server time the message is valid for (in msec)
 
 	byte			areamask[MAX_MAP_AREA_BYTES];		// portalarea visibility bits
 
 	playerState_t	ps;						// complete information about the current player at this time
 
-	int				numEntities;			// all of the entities that need to be presented
+	int32_t				numEntities;			// all of the entities that need to be presented
 	entityState_t	entities[MAX_ENTITIES_IN_SNAPSHOT];	// at the time of this snapshot
 
-	int				numServerCommands;		// text based server commands to execute when this
-	int				serverCommandSequence;	// snapshot becomes current
+	int32_t				numServerCommands;		// text based server commands to execute when this
+	int32_t				serverCommandSequence;	// snapshot becomes current
 } snapshot_t;
 
-enum {
+enum Q_ENUM_32 {
   CGAME_EVENT_NONE,
   CGAME_EVENT_TEAMMENU,
   CGAME_EVENT_SCOREBOARD,
@@ -71,7 +71,7 @@ functions imported from the main executable
 
 #define	CGAME_IMPORT_API_VERSION	4
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	CG_PRINT,
 	CG_ERROR,
 	CG_MILLISECONDS,
@@ -197,7 +197,7 @@ functions exported to the main executable
 ==================================================================
 */
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	CG_INIT,
 //	void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum )
 	// called when the level loads or when the renderer is restarted

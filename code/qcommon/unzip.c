@@ -1139,7 +1139,7 @@ static int unzlocal_getShort (FILE* fin, uLong *pX)
 
 static int unzlocal_getLong (FILE *fin, uLong *pX)
 {
-	int		v;
+	uint32_t	v;
 	if ( fread( &v, sizeof(v), 1, fin ) != 1 )
 	{
 		*pX = 0;
@@ -1500,7 +1500,7 @@ static int unzlocal_GetCurrentFileInfoInternal (unzFile file,
 #if 1 // try ro reduce fread() overhead
 	if ( unzlocal_getData( s->file, buf, 46 ) != UNZ_OK )
 		return UNZ_ERRNO;
-	//uMagic = LittleLong( *(int*)(buf+0) );
+	//uMagic = LittleLong( *(uint32_t*)(buf+0) );
 	/* we check the magic */
 	//if ( uMagic != 0x02014b50 )
 	//	return UNZ_BADZIPFILE;
@@ -1510,18 +1510,18 @@ static int unzlocal_GetCurrentFileInfoInternal (unzFile file,
 	file_info.version_needed  = LittleShort( *(short*)(buf+6) );
 	file_info.flag = LittleShort( *(short*)(buf+8) );
 	file_info.compression_method = LittleShort( *(short*)(buf+10) );
-	file_info.dosDate = LittleLong( *(int*)(buf+12) );
+	file_info.dosDate = LittleLong( *(uint32_t*)(buf+12) );
 	unzlocal_DosDateToTmuDate( file_info.dosDate, &file_info.tmu_date );
-	file_info.crc = LittleLong( *(int*)(buf+16) );
-	file_info.compressed_size = LittleLong( *(int*)(buf+20) );
-	file_info.uncompressed_size = LittleLong( *(int*)(buf+24) );
+	file_info.crc = LittleLong( *(uint32_t*)(buf+16) );
+	file_info.compressed_size = LittleLong( *(uint32_t*)(buf+20) );
+	file_info.uncompressed_size = LittleLong( *(uint32_t*)(buf+24) );
 	file_info.size_filename = LittleShort( *(short*)(buf+28) );
 	file_info.size_file_extra = LittleShort( *(short*)(buf+30) );
 	file_info.size_file_comment = LittleShort( *(short*)(buf+32) );
 	file_info.disk_num_start = LittleShort( *(short*)(buf+34) );
 	file_info.internal_fa = LittleShort( *(short*)(buf+36) );
-	file_info.external_fa = LittleLong( *(int*)(buf+38) );
-	file_info_internal.offset_curfile = LittleLong( *(int*)(buf+42) );
+	file_info.external_fa = LittleLong( *(uint32_t*)(buf+38) );
+	file_info_internal.offset_curfile = LittleLong( *(uint32_t*)(buf+42) );
 #else
 
 	/* we check the magic */

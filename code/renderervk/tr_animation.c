@@ -312,7 +312,7 @@ void RB_MDRSurfaceAnim( mdrSurface_t *surface )
 {
 	int				i, j, k;
 	float			frontlerp, backlerp;
-	int				*triangles;
+	int32_t			*triangles;
 	int				indexes;
 	int				baseIndex, baseVertex;
 	int				numVerts;
@@ -354,7 +354,7 @@ void RB_MDRSurfaceAnim( mdrSurface_t *surface )
 
 	RB_CHECKOVERFLOW( surface->numVerts, surface->numTriangles * 3 );
 
-	triangles	= (int *) ((byte *)surface + surface->ofsTriangles);
+	triangles	= (int32_t *) ((byte *)surface + surface->ofsTriangles);
 	indexes		= surface->numTriangles * 3;
 	baseIndex	= tess.numIndexes;
 	baseVertex	= tess.numVertexes;

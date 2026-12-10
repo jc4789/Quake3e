@@ -44,13 +44,13 @@ typedef struct projectileinfo_s
 {
 	char name[MAX_STRINGFIELD];
 	char model[MAX_STRINGFIELD];
-	int flags;
+	int32_t flags;
 	float gravity;
-	int damage;
+	int32_t damage;
 	float radius;
-	int visdamage;
-	int damagetype;
-	int healthinc;
+	int32_t visdamage;
+	int32_t damagetype;
+	int32_t healthinc;
 	float push;
 	float detonation;
 	float bounce;
@@ -60,15 +60,15 @@ typedef struct projectileinfo_s
 
 typedef struct weaponinfo_s
 {
-	int valid;					//true if the weapon info is valid
-	int number;									//number of the weapon
+	int32_t valid;					//true if the weapon info is valid
+	int32_t number;									//number of the weapon
 	char name[MAX_STRINGFIELD];
 	char model[MAX_STRINGFIELD];
-	int level;
-	int weaponindex;
-	int flags;
+	int32_t level;
+	int32_t weaponindex;
+	int32_t flags;
 	char projectile[MAX_STRINGFIELD];
-	int numprojectiles;
+	int32_t numprojectiles;
 	float hspread;
 	float vspread;
 	float speed;
@@ -77,8 +77,8 @@ typedef struct weaponinfo_s
 	vec3_t offset;
 	vec3_t angleoffset;
 	float extrazvelocity;
-	int ammoamount;
-	int ammoindex;
+	int32_t ammoamount;
+	int32_t ammoindex;
 	float activate;
 	float reload;
 	float spinup;
@@ -91,7 +91,7 @@ int BotSetupWeaponAI(void);
 //shut down the weapon AI
 void BotShutdownWeaponAI(void);
 //returns the best weapon to fight with
-int BotChooseBestFightWeapon(int weaponstate, int *inventory);
+int BotChooseBestFightWeapon(int weaponstate, int32_t *inventory);
 //returns the information of the current weapon
 void BotGetWeaponInfo(int weaponstate, int weapon, weaponinfo_t *weaponinfo);
 //loads the weapon weights

@@ -131,7 +131,7 @@ typedef struct {
 
 typedef struct {
 	char			name[MAX_QPATH];
-	int				shaderIndex;	// for in-game use
+	int32_t				shaderIndex;	// for in-game use
 } md3Shader_t;
 
 typedef struct {
@@ -196,7 +196,7 @@ MDR file format
 #define	MDR_MAX_BONES	128
 
 typedef struct {
-	int			boneIndex;	// these are indexes into the boneReferences,
+	int32_t			boneIndex;	// these are indexes into the boneReferences,
 	float		   boneWeight;		// not the global per-frame bone list
 	vec3_t		offset;
 } mdrWeight_t;
@@ -204,38 +204,38 @@ typedef struct {
 typedef struct {
 	vec3_t		normal;
 	vec2_t		texCoords;
-	int			numWeights;
+	int32_t			numWeights;
 	mdrWeight_t	weights[1];		// variable sized
 } mdrVertex_t;
 
 typedef struct {
-	int			indexes[3];
+	int32_t			indexes[3];
 } mdrTriangle_t;
 
 typedef struct {
-	int			ident;
+	int32_t			ident;
 
 	char		name[MAX_QPATH];	// polyset name
 	char		shader[MAX_QPATH];
-	int			shaderIndex;	// for in-game use
+	int32_t			shaderIndex;	// for in-game use
 
-	int			ofsHeader;	// this will be a negative number
+	int32_t			ofsHeader;	// this will be a negative number
 
-	int			numVerts;
-	int			ofsVerts;
+	int32_t			numVerts;
+	int32_t			ofsVerts;
 
-	int			numTriangles;
-	int			ofsTriangles;
+	int32_t			numTriangles;
+	int32_t			ofsTriangles;
 
 	// Bone references are a set of ints representing all the bones
 	// present in any vertex weights for this surface.  This is
 	// needed because a model may have surfaces that need to be
 	// drawn at different sort times, and we don't want to have
 	// to re-interpolate all the bones for each surface.
-	int			numBoneReferences;
-	int			ofsBoneReferences;
+	int32_t			numBoneReferences;
+	int32_t			ofsBoneReferences;
 
-	int			ofsEnd;		// next surface follows
+	int32_t			ofsEnd;		// next surface follows
 } mdrSurface_t;
 
 typedef struct {
@@ -262,35 +262,35 @@ typedef struct {
 } mdrCompFrame_t;
 
 typedef struct {
-	int			numSurfaces;
-	int			ofsSurfaces;		// first surface, others follow
-	int			ofsEnd;				// next lod follows
+	int32_t			numSurfaces;
+	int32_t			ofsSurfaces;		// first surface, others follow
+	int32_t			ofsEnd;				// next lod follows
 } mdrLOD_t;
 
 typedef struct {
-        int                     boneIndex;
+        int32_t                     boneIndex;
         char            name[32];
 } mdrTag_t;
 
 typedef struct {
-	int			ident;
-	int			version;
+	int32_t			ident;
+	int32_t			version;
 
 	char		name[MAX_QPATH];	// model name
 
 	// frames and bones are shared by all levels of detail
-	int			numFrames;
-	int			numBones;
-	int			ofsFrames;			// mdrFrame_t[numFrames]
+	int32_t			numFrames;
+	int32_t			numBones;
+	int32_t			ofsFrames;			// mdrFrame_t[numFrames]
 
 	// each level of detail has completely separate sets of surfaces
-	int			numLODs;
-	int			ofsLODs;
+	int32_t			numLODs;
+	int32_t			ofsLODs;
 
-        int                     numTags;
-        int                     ofsTags;
+        int32_t                     numTags;
+        int32_t                     ofsTags;
 
-	int			ofsEnd;				// end of file
+	int32_t			ofsEnd;				// end of file
 } mdrHeader_t;
 
 
@@ -380,22 +380,22 @@ typedef struct {
 #define	HEADER_LUMPS		17
 
 typedef struct {
-	int			ident;
-	int			version;
+	int32_t			ident;
+	int32_t			version;
 
 	lump_t		lumps[HEADER_LUMPS];
 } dheader_t;
 
 typedef struct {
 	float		mins[3], maxs[3];
-	int			firstSurface, numSurfaces;
-	int			firstBrush, numBrushes;
+	int32_t			firstSurface, numSurfaces;
+	int32_t			firstBrush, numBrushes;
 } dmodel_t;
 
 typedef struct {
 	char		shader[MAX_QPATH];
-	int			surfaceFlags;
-	int			contentFlags;
+	int32_t			surfaceFlags;
+	int32_t			contentFlags;
 } dshader_t;
 
 // planes x^1 is always the opposite of plane x
@@ -406,41 +406,41 @@ typedef struct {
 } dplane_t;
 
 typedef struct {
-	int			planeNum;
-	int			children[2];	// negative numbers are -(leafs+1), not nodes
-	int			mins[3];		// for frustom culling
-	int			maxs[3];
+	int32_t			planeNum;
+	int32_t			children[2];	// negative numbers are -(leafs+1), not nodes
+	int32_t			mins[3];		// for frustom culling
+	int32_t			maxs[3];
 } dnode_t;
 
 typedef struct {
-	int			cluster;			// -1 = opaque cluster (do I still store these?)
-	int			area;
+	int32_t			cluster;			// -1 = opaque cluster (do I still store these?)
+	int32_t			area;
 
-	int			mins[3];			// for frustum culling
-	int			maxs[3];
+	int32_t			mins[3];			// for frustum culling
+	int32_t			maxs[3];
 
-	int			firstLeafSurface;
-	int			numLeafSurfaces;
+	int32_t			firstLeafSurface;
+	int32_t			numLeafSurfaces;
 
-	int			firstLeafBrush;
-	int			numLeafBrushes;
+	int32_t			firstLeafBrush;
+	int32_t			numLeafBrushes;
 } dleaf_t;
 
 typedef struct {
-	int			planeNum;			// positive plane side faces out of the leaf
-	int			shaderNum;
+	int32_t			planeNum;			// positive plane side faces out of the leaf
+	int32_t			shaderNum;
 } dbrushside_t;
 
 typedef struct {
-	int			firstSide;
-	int			numSides;
-	int			shaderNum;		// the shader that determines the contents flags
+	int32_t			firstSide;
+	int32_t			numSides;
+	int32_t			shaderNum;		// the shader that determines the contents flags
 } dbrush_t;
 
 typedef struct {
 	char		shader[MAX_QPATH];
-	int			brushNum;
-	int			visibleSide;	// the brush side that ray tests need to clip against (-1 == none)
+	int32_t			brushNum;
+	int32_t			visibleSide;	// the brush side that ray tests need to clip against (-1 == none)
 } dfog_t;
 
 typedef struct {
@@ -451,7 +451,7 @@ typedef struct {
 	color4ub_t	color;
 } drawVert_t;
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	MST_BAD,
 	MST_PLANAR,
 	MST_PATCH,
@@ -460,25 +460,25 @@ typedef enum {
 } mapSurfaceType_t;
 
 typedef struct {
-	int			shaderNum;
-	int			fogNum;
-	int			surfaceType;
+	int32_t			shaderNum;
+	int32_t			fogNum;
+	int32_t			surfaceType;
 
-	int			firstVert;
-	int			numVerts;
+	int32_t			firstVert;
+	int32_t			numVerts;
 
-	int			firstIndex;
-	int			numIndexes;
+	int32_t			firstIndex;
+	int32_t			numIndexes;
 
-	int			lightmapNum;
-	int			lightmapX, lightmapY;
-	int			lightmapWidth, lightmapHeight;
+	int32_t			lightmapNum;
+	int32_t			lightmapX, lightmapY;
+	int32_t			lightmapWidth, lightmapHeight;
 
 	vec3_t		lightmapOrigin;
 	vec3_t		lightmapVecs[3];	// for patches, [0] and [1] are lodbounds
 
-	int			patchWidth;
-	int			patchHeight;
+	int32_t			patchWidth;
+	int32_t			patchHeight;
 } dsurface_t;
 
 

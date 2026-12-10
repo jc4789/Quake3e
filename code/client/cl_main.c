@@ -219,7 +219,8 @@ Dumps the current net message, prefixed by the length
 ====================
 */
 static void CL_WriteDemoMessage( msg_t *msg, int headerBytes ) {
-	int		len, swlen;
+	int		len;
+	int32_t	swlen;	// the demo file's fields are 32 bits
 
 	// write the packet sequence
 	len = clc.serverMessageSequence;
@@ -247,7 +248,8 @@ void CL_StopRecord_f( void ) {
 		char tempName[MAX_OSPATH];
 		char finalName[MAX_OSPATH];
 		int protocol;
-		int	len, sequence;
+		int	sequence;
+		int32_t	len;
 
 		// finish up
 		len = -1;
@@ -333,7 +335,7 @@ static void CL_WriteGamestate( qboolean initial )
 	char		*s;
 	msg_t		msg;
 	int			i;
-	int			len;
+	int32_t		len;	// the demo file's fields are 32 bits
 	entityState_t	*ent;
 	entityState_t	nullstate;
 
@@ -485,7 +487,8 @@ static void CL_WriteSnapshot( void ) {
 	clSnapshot_t *snap, *oldSnap;
 	byte	bufData[ MAX_MSGLEN_BUF ];
 	msg_t	msg;
-	int		i, len;
+	int		i;
+	int32_t	len;	// the demo file's fields are 32 bits
 
 	snap = &cl.snapshots[ cl.snap.messageNum & PACKET_MASK ]; // current snapshot
 	//if ( !snap->valid ) // should never happen?
@@ -710,7 +713,7 @@ void CL_ReadDemoMessage( void ) {
 	int			r;
 	msg_t		buf;
 	byte		bufData[ MAX_MSGLEN_BUF ];
-	int			s;
+	int32_t		s, size;	// the demo file's fields are 32 bits
 
 	if ( clc.demofile == FS_INVALID_HANDLE ) {
 		CL_DemoCompleted();
@@ -729,12 +732,12 @@ void CL_ReadDemoMessage( void ) {
 	MSG_Init( &buf, bufData, MAX_MSGLEN );
 
 	// get the length
-	r = FS_Read( &buf.cursize, 4, clc.demofile );
+	r = FS_Read( &size, 4, clc.demofile );
 	if ( r != 4 ) {
 		CL_DemoCompleted();
 		return;
 	}
-	buf.cursize = LittleLong( buf.cursize );
+	buf.cursize = LittleLong( size );
 	if ( buf.cursize < 0 ) {
 		CL_DemoCompleted();
 		return;
@@ -2828,7 +2831,7 @@ void CL_PacketEvent( const netadr_t *from, msg_t *msg ) {
 		return;
 	}
 
-	if ( *(int *)msg->data == -1 ) {
+	if ( *(int32_t *)msg->data == -1 ) {
 		if ( CL_ConnectionlessPacket( from, msg ) )
 			clc.lastPacketTime = cls.realtime;
 		return;
@@ -3734,7 +3737,7 @@ static const vidmode_t cl_vidModes[] =
 };
 static const int s_numVidModes = ARRAY_LEN( cl_vidModes );
 
-qboolean CL_GetModeInfo( int *width, int *height, float *windowAspect, int mode, const char *modeFS, int dw, int dh, qboolean fullscreen )
+qboolean CL_GetModeInfo( int32_t *width, int32_t *height, float *windowAspect, int mode, const char *modeFS, int dw, int dh, qboolean fullscreen )
 {
 	const	vidmode_t *vm;
 	float	pixelAspect;
@@ -4652,7 +4655,7 @@ static void CL_GlobalServers_f( void ) {
 CL_GetPing
 ==================
 */
-void CL_GetPing( int n, char *buf, int buflen, int *pingtime )
+void CL_GetPing( int n, char *buf, int buflen, int32_t *pingtime )
 {
 	const char	*str;
 	int		time;
@@ -4868,7 +4871,7 @@ CL_UpdateVisiblePings_f
 qboolean CL_UpdateVisiblePings_f(int source) {
 	int			slots, i;
 	char		buff[MAX_STRING_CHARS];
-	int			pingTime;
+	int32_t pingTime;
 	int			max;
 	qboolean status = qfalse;
 

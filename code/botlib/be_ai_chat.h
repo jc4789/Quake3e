@@ -47,33 +47,33 @@ typedef struct bot_consolemessage_s
 	struct bot_consolemessage_s *prev, *next;	//prev and next in list
 	char message[MAX_MESSAGE_SIZE];				//message
 	float time;									//message time
-	int type;									//message type
-	int handle;
+	int32_t type;									//message type
+	int32_t handle;
 } bot_consolemessage_t;
 
 //a console message, fixed layout, exported to the QVM
 typedef struct bot_consolemessage_qvm_s
 {
-	int handle;
+	int32_t handle;
 	float time;									//message time
-	int type;									//message type
+	int32_t type;									//message type
 	char message[MAX_MESSAGE_SIZE];				//message
-	int prev;									//non-portable/unused
-	int next;									//non-portable/unused
+	int32_t prev;									//non-portable/unused
+	int32_t next;									//non-portable/unused
 } bot_consolemessage_qvm_t;
 
 //match variable
 typedef struct bot_matchvariable_s
 {
 	signed char offset;
-	int length;
+	int32_t length;
 } bot_matchvariable_t;
 //returned to AI when a match is found
 typedef struct bot_match_s
 {
 	char string[MAX_MESSAGE_SIZE];
-	int type;
-	int subtype;
+	int32_t type;
+	int32_t subtype;
 	bot_matchvariable_t variables[MAX_MATCHVARIABLES];
 } bot_match_t;
 

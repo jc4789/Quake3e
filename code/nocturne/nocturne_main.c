@@ -21,13 +21,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-// Nocturne の起動、終了、エラー、時刻、眠り。
+// Nocturne の起動、終了、ログ、エラー、時刻、眠り、ライブラリー。
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 #include "../client/client.h"
 
-#include <nocturne/core.h>
 #include "nocturne_local.h"
 
 // 初めて呼んだ時からの時間（単調な時計）。
@@ -46,13 +45,13 @@ static uint64_t ElapsedNs( void )
 
 int Sys_Milliseconds( void )
 {
-	return (int)( ElapsedNs() / 1000000 );
+	return (int)( ElapsedNs() / N_NS_PER_MS );
 }
 
 
 int64_t Sys_Microseconds( void )
 {
-	return (int64_t)( ElapsedNs() / 1000 );
+	return (int64_t)( ElapsedNs() / N_NS_PER_US );
 }
 
 
@@ -75,7 +74,7 @@ void Sys_Sleep( int msec )
 	if ( msec == 0 )
 		return;
 
-	n_sleep_until( n_clock_after( (uint64_t)msec * 1000000 ) );
+	n_sleep_until( n_clock_after( (uint64_t)msec * N_NS_PER_MS ) );
 }
 
 
@@ -87,7 +86,7 @@ void Sys_SendKeyEvents( void )
 
 qboolean Sys_RandomBytes( byte *string, int len )
 {
-	return n_random( string, (size_t)len ) >= 0 ? qtrue : qfalse;
+	return n_random( string, (uint64_t)len ) >= 0 ? qtrue : qfalse;
 }
 
 
@@ -100,90 +99,118 @@ qboolean Sys_LowPhysicalMemory( void )
 
 /*
 ==================
-Sys_LoadLibrary
+ログ
 
-Nocturne のライブラリー（.NLIB）は、呼ぶ側が使う契約（プロバイダー provider の major、要る minor）を名指して中核の
-ライブラリーの実装の読み込み（n_image_load）で読み、シンボルはそのプロバイダーのエクスポートから引く。読み込んだ
-イメージはプロセスの終わりまで外れないので、同じ文書をまた読み込めば同じイメージが返り、Sys_UnloadLibrary は何も
-しない。文書からの読み込みなので、実行できる記憶を新しく作る権利の無いプロセスでは読み込めない。
+プロセスのログ（n_log）は一行ずつ書く。Com_Printf は行の途中で区切って呼ぶので、改行まで溜める。色のコードのほかの制御文字は
+除く。
 ==================
 */
-typedef struct nocturneLibrary_s {
-	struct nocturneLibrary_s *next;
-	size_t					base;			// イメージのベース
-	char					provider[];		// 引くプロバイダー
-} nocturneLibrary_t;
+static char logLine[ MAXPRINTMSG ];
+static size_t logLength;
+
+static void Sys_FlushLog( void )
+{
+	if ( logLength ) {
+		n_log( (n_text){ (const uint8_t *)logLine, logLength } );
+		logLength = 0;
+	}
+}
+
+
+void Sys_Print( const char *msg )
+{
+	for ( ; *msg != '\0'; msg++ ) {
+		if ( *msg == '\n' ) {
+			Sys_FlushLog();
+			continue;
+		}
+		if ( ( *msg < ' ' && *msg != '\t' ) || *msg == 127 )
+			continue;
+		if ( logLength == sizeof( logLine ) )
+			Sys_FlushLog();
+		logLine[ logLength++ ] = *msg;
+	}
+}
+
+
+/*
+==================
+ライブラリー
+
+ネイティブの VM のモジュールは、このプログラムのノードの .NLIB を n_library_load で読み、シンボルは名前で引く。読み込んだ
+イメージはプロセスの終わりまで外れない（同じファイルを読み込み直せば同じイメージが返る）ので、Sys_UnloadLibrary は何も
+しない。
+==================
+*/
+static int loadFunctionErrors;
 
 // 結果コード r の文を text に NUL で終えて書く。
 static const char *ResultText( n_result r, char *text, size_t capacity )
 {
-	n_result n = n_result_text( r, text, capacity - 1 );
+	n_result n = n_result_text( r, (uint8_t *)text, capacity - 1 );
 
 	text[ n < 0 ? 0 : (size_t)n >= capacity ? capacity - 1 : (size_t)n ] = '\0';
 	return text;
 }
 
-// 読み込んだライブラリーの記録。イメージと同じくプロセスの終わりまで残り、同じイメージとプロバイダーには同じ記録を返す。
-static nocturneLibrary_t *libraries;
-static int loadFunctionErrors;
-
-void *Sys_LoadLibrary( const char *name, const char *provider, int major, int minor )
+// NFrame の中の字の slice を text に NUL で終えて書く。
+static const char *FrameText( const struct n_frame *frame, struct n_frame_slice slice, char *text, size_t capacity )
 {
-	struct n_image image = { .bytes = sizeof( image ) };
-	struct n_link_failure failure = { .bytes = sizeof( failure ) };
-	nocturneLibrary_t *library;
-	n_document document;
-	char why[ 256 ];
-	n_result r;
-	size_t bytes = strlen( provider );
+	n_text t = n_frame_slice_fits( frame, slice, 1 ) ? n_frame_text( frame, slice ) : (n_text){ 0 };
+	size_t length = t.byte_len < capacity ? (size_t)t.byte_len : capacity - 1;
 
-	r = n_document_open( name, strlen( name ), N_DOCUMENT_ACCESS_READ, &document );
+	memcpy( text, t.utf8_ptr, length );
+	text[ length ] = '\0';
+	return text;
+}
+
+
+void *Sys_LoadLibrary( const char *name )
+{
+	uint64_t failure[ 128 ];
+	const struct n_frame *frame = (const struct n_frame *)failure;
+	const struct n_image *image;
+	char why[ 256 ];
+	n_handle file;
+	n_result r;
+
+	r = Nocturne_OpenPath( name, N_STORE_ACCESS_READ | N_STORE_ACCESS_LOAD, NULL, &file );
 	if ( r < 0 ) {
-		// 探す道（FS_LoadLibrary）の中の無い文書は失敗として伝えない
+		// 探す道（FS_LoadLibrary）の中の無いファイルは失敗として伝えない
 		if ( r != -N_ERR_NOT_FOUND )
 			Com_Printf( "%s を開けない：%s\n", name, ResultText( r, why, sizeof( why ) ) );
 		return NULL;
 	}
-	r = n_image_load( document, (n_handle){ -1 }, provider, bytes, (uint32_t)major, (uint32_t)minor, &image );
-	n_handle_close( (n_handle){ document.handle } );
+
+	Com_Memset( failure, 0, sizeof( failure ) );
+	r = n_library_load( 0, file, (struct n_frame *)failure, sizeof( failure ), &image );
+	n_handle_close( file );
 	if ( r < 0 ) {
-		if ( r == -N_ERR_WRONG_GENERATION )
-			Com_Printf( "%s は契約 %s %d.%d を提供しない\n", name, provider, major, minor );
-		else if ( n_image_failure( &failure ) >= 0 )
-			Com_Printf( "%s を読み込めない：%s（%s の要求 %s %u.%u%s%s）\n", name, ResultText( r, why, sizeof( why ) ),
-				failure.image, failure.provider, failure.major, failure.minor, failure.symbol[0] ? " の " : "",
-				failure.symbol );
-		else
+		if ( n_frame_fits( frame, sizeof( failure ) ) && n_frame_is( frame, N_LINK_FAILURE_SCHEMA ) &&
+				frame->payload_bytes >= sizeof( struct n_link_failure ) ) {
+			const struct n_link_failure *f = n_frame_payload( frame );
+			char library[ MAX_QPATH ], symbol[ MAX_QPATH ];
+
+			Com_Printf( "%s を読み込めない：%s（ライブラリー %s の %s）\n", name, ResultText( r, why, sizeof( why ) ),
+				FrameText( frame, f->library, library, sizeof( library ) ), FrameText( frame, f->symbol, symbol, sizeof( symbol ) ) );
+		} else {
 			Com_Printf( "%s を読み込めない：%s\n", name, ResultText( r, why, sizeof( why ) ) );
+		}
 		return NULL;
 	}
 
-	for ( library = libraries; library; library = library->next ) {
-		if ( library->base == image.base && !strcmp( library->provider, provider ) )
-			return library;
-	}
-	bytes++;
-	library = malloc( sizeof( *library ) + bytes );
-	if ( !library )
-		Com_Error( ERR_FATAL, "Sys_LoadLibrary: 記憶が足りない" );
-	library->base = image.base;
-	memcpy( library->provider, provider, bytes );
-	library->next = libraries;
-	libraries = library;
-	return library;
+	return (void *)image;
 }
 
 
 void *Sys_LoadFunction( void *handle, const char *name )
 {
-	const nocturneLibrary_t *library = handle;
-	n_result address = n_image_symbol( library->base, library->provider, strlen( library->provider ), name,
-		strlen( name ) );
-	void *symbol = address < 0 ? NULL : (void *)(size_t)address;
+	void *symbol;
 
-	if ( !symbol ) {
-		Com_Printf( "Sys_LoadFunction: プロバイダー %s のエクスポート %s が無い\n", library->provider, name );
+	if ( n_image_symbol( handle, (n_text){ (const uint8_t *)name, strlen( name ) }, NULL, 0, &symbol ) < 0 ) {
+		Com_Printf( "Sys_LoadFunction: エクスポート %s が無い\n", name );
 		loadFunctionErrors++;
+		return NULL;
 	}
 	return symbol;
 }
@@ -214,6 +241,7 @@ void Sys_Init( void )
 // プログラムはここだけで終わる
 void NORETURN Sys_Exit( int code )
 {
+	Sys_FlushLog();
 	exit( code );
 }
 
@@ -237,7 +265,9 @@ void NORETURN FORMAT_PRINTF(1, 2) QDECL Sys_Error( const char *format, ... )
 
 	CL_Shutdown( text, qtrue );
 
-	fprintf( stderr, "Sys_Error: %s\n", text );
+	Sys_Print( "Sys_Error: " );
+	Sys_Print( text );
+	Sys_Print( "\n" );
 
 	Sys_Exit( 1 );
 }
@@ -245,45 +275,68 @@ void NORETURN FORMAT_PRINTF(1, 2) QDECL Sys_Error( const char *format, ... )
 
 /*
 ==================
-Sys_Print
+コマンドライン
 
-プログラムのログ（stderr）。色のコードの制御文字は除く。
+端末のコマンドとして起動されれば、型付きの引数（N_COMMAND_START_SCHEMA）を、空白で区切った一行の Quake のコマンドライン
+にする。ほかの起動では空。
 ==================
 */
-void Sys_Print( const char *msg )
+static char *CommandLine( const struct n_startup_frame *start )
 {
-	char printmsg[ MAXPRINTMSG ];
-	char *out = printmsg;
+	const struct n_frame *frame = start->frame;
+	const struct n_command_start *command;
+	const struct n_command_arg *args;
+	char *line;
+	size_t length = 0, capacity = 1;
+	uint64_t i;
 
-	while ( *msg != '\0' && out < printmsg + sizeof( printmsg ) ) {
-		if ( ( *msg >= ' ' && *msg != 127 ) || *msg == '\n' || *msg == '\t' )
-			*out++ = *msg;
-		msg++;
+	line = malloc( capacity );
+	line[0] = '\0';
+
+	if ( !frame || !n_frame_fits( frame, start->frame_bytes ) || !n_frame_is( frame, N_COMMAND_START_SCHEMA ) ||
+			frame->payload_bytes < sizeof( struct n_command_start ) )
+		return line;
+	command = n_frame_payload( frame );
+	args = n_frame_array( frame, command->args, sizeof( *args ) );
+	if ( !args )
+		return line;
+
+	for ( i = 0; i < command->args.count; i++ ) {
+		char number[ 32 ];
+		n_text text = { 0 };
+		const char *prefix = "";
+
+		if ( args[i].kind == N_COMMAND_ARG_NUMBER ) {
+			Com_sprintf( number, sizeof( number ), "%lld", (long long)args[i].number );
+			text = (n_text){ (const uint8_t *)number, strlen( number ) };
+		} else if ( args[i].kind == N_COMMAND_ARG_FLAG ) {
+			if ( n_frame_slice_fits( frame, args[i].name, 1 ) )
+				text = n_frame_text( frame, args[i].name );
+			prefix = text.byte_len == 1 ? "-" : "--";
+		} else if ( n_frame_slice_fits( frame, args[i].text, 1 ) ) {
+			text = n_frame_text( frame, args[i].text );
+		}
+
+		capacity = length + 1 + strlen( prefix ) + text.byte_len + 1;
+		line = realloc( line, capacity );
+		if ( length )
+			line[ length++ ] = ' ';
+		memcpy( line + length, prefix, strlen( prefix ) );
+		length += strlen( prefix );
+		memcpy( line + length, text.utf8_ptr, text.byte_len );
+		length += text.byte_len;
+		line[ length ] = '\0';
 	}
 
-	fwrite( printmsg, 1, (size_t)( out - printmsg ), stderr );
+	return line;
 }
 
 
-int main( int argc, char **argv )
+int64_t n_process_entry( const struct n_startup_frame *start )
 {
 	char con_title[ MAX_CVAR_VALUE_STRING ];
 	int xpos, ypos;
-	char *cmdline;
-	size_t len;
-	int i;
-
-	// 引数を一行のコマンドラインにつなぐ
-	for ( len = 1, i = 1; i < argc; i++ )
-		len += strlen( argv[i] ) + 1;
-
-	cmdline = malloc( len );
-	*cmdline = '\0';
-	for ( i = 1; i < argc; i++ ) {
-		if ( i > 1 )
-			strcat( cmdline, " " );
-		strcat( cmdline, argv[i] );
-	}
+	char *cmdline = CommandLine( start );
 
 	Com_EarlyParseCmdLine( cmdline, con_title, sizeof( con_title ), &xpos, &ypos );
 

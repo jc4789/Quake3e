@@ -339,7 +339,7 @@ short	ShortNoSwap (short l)
 	return l;
 }
 
-int    LongSwap (int l)
+int32_t LongSwap (int32_t l)
 {
 	byte    b1,b2,b3,b4;
 
@@ -348,10 +348,10 @@ int    LongSwap (int l)
 	b3 = (l>>16)&255;
 	b4 = (l>>24)&255;
 
-	return ((int)b1<<24) + ((int)b2<<16) + ((int)b3<<8) + b4;
+	return (int32_t)( ((uint32_t)b1<<24) | ((uint32_t)b2<<16) | ((uint32_t)b3<<8) | b4 );
 }
 
-int	LongNoSwap (int l)
+int32_t LongNoSwap (int32_t l)
 {
 	return l;
 }

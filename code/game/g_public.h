@@ -57,18 +57,18 @@ typedef struct {
 	entityState_t	s;				// communicated by server to clients
 
 	qboolean	linked;				// qfalse if not in any good cluster
-	int			linkcount;
+	int32_t			linkcount;
 
-	int			svFlags;			// SVF_NOCLIENT, SVF_BROADCAST, etc
+	int32_t			svFlags;			// SVF_NOCLIENT, SVF_BROADCAST, etc
 
 	// only send to this client when SVF_SINGLECLIENT is set
 	// if SVF_CLIENTMASK is set, use bitmask for clients to send to (maxclients must be <= 32, up to the mod to enforce this)
-	int			singleClient;
+	int32_t			singleClient;
 
 	qboolean	bmodel;				// if false, assume an explicit mins / maxs bounding box
 									// only set by trap_SetBrushModel
 	vec3_t		mins, maxs;
-	int			contents;			// CONTENTS_TRIGGER, CONTENTS_SOLID, CONTENTS_BODY, etc
+	int32_t			contents;			// CONTENTS_TRIGGER, CONTENTS_SOLID, CONTENTS_BODY, etc
 									// a non-solid entity should set to 0
 
 	vec3_t		absmin, absmax;		// derived from mins/maxs and origin + rotation
@@ -85,7 +85,7 @@ typedef struct {
 	// ent->s.number == passEntityNum	(don't interact with self)
 	// ent->s.ownerNum = passEntityNum	(don't interact with your own missiles)
 	// entity[ent->s.ownerNum].ownerNum = passEntityNum	(don't interact with other missiles from owner)
-	int			ownerNum;
+	int32_t			ownerNum;
 } entityShared_t;
 
 
@@ -103,7 +103,7 @@ typedef struct {
 //
 // system traps provided by the main engine
 //
-typedef enum {
+typedef enum Q_ENUM_32 {
 	//============== general Quake services ==================
 
 	G_PRINT,		// ( const char *string );
@@ -406,7 +406,7 @@ typedef enum {
 //
 // functions exported by the game subsystem
 //
-typedef enum {
+typedef enum Q_ENUM_32 {
 	GAME_INIT,	// ( int levelTime, int randomSeed, int restart );
 	// init and shutdown will be called every single level
 	// The game should call G_GET_ENTITY_TOKEN to parse through all the

@@ -5103,7 +5103,7 @@ static void set_shader_stage_desc(VkPipelineShaderStageCreateInfo *desc, VkShade
 
 
 #define FORMAT_DEPTH(format, r_bits, g_bits, b_bits) case(VK_FORMAT_##format): *r = r_bits; *b = b_bits; *g = g_bits; return qtrue;
-static qboolean vk_surface_format_color_depth( VkFormat format, int *r, int *g, int *b ) {
+static qboolean vk_surface_format_color_depth( VkFormat format, int32_t *r, int32_t *g, int32_t *b ) {
 	switch (format) {
 		// Common formats from https://vulkan.gpuinfo.org/listsurfaceformats.php
 		FORMAT_DEPTH(B8G8R8A8_UNORM, 255, 255, 255)
@@ -5162,12 +5162,12 @@ void vk_create_post_process_pipeline( int program_index, uint32_t width, uint32_
 		float greyscale;
 		float bloom_threshold;
 		float bloom_intensity;
-		int bloom_threshold_mode;
-		int bloom_modulate;
-		int dither;
-		int depth_r;
-		int depth_g;
-		int depth_b;
+		int32_t bloom_threshold_mode;	// the shader's specialization constants are 32-bit ints
+		int32_t bloom_modulate;
+		int32_t dither;
+		int32_t depth_r;
+		int32_t depth_g;
+		int32_t depth_b;
 	} frag_spec_data;
 
 	switch ( program_index ) {

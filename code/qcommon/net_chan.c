@@ -335,7 +335,7 @@ copied out.
 =================
 */
 qboolean Netchan_Process( netchan_t *chan, msg_t *msg ) {
-	int			sequence;
+	int32_t		sequence;	// the packet header field is 32 bits
 	int			fragmentStart, fragmentLength;
 	qboolean	fragmented;
 

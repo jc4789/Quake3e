@@ -337,7 +337,7 @@ int AAS_FloatForBSPEpairKey(int ent, const char *key, float *value)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-int AAS_IntForBSPEpairKey(int ent, const char *key, int *value)
+int AAS_IntForBSPEpairKey(int ent, const char *key, int32_t *value)
 {
 	char buf[MAX_EPAIRKEY];
 	

@@ -178,7 +178,7 @@ typedef struct {
 	int			floodvalid;
 	int			checkcount;					// incremented on each trace
 
-	unsigned int checksum;
+	uint32_t checksum;
 } clipMap_t;
 
 

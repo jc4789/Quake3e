@@ -1783,21 +1783,6 @@ vm_t *VM_Restart( vm_t *vm ) {
 }
 
 
-#ifdef __nocturne__
-/*
-ネイティブのモジュール（<名>x86_64.NLIB。qagame、cgame、ui）は、契約 VM_NATIVE_PROVIDER の VM_NATIVE_MAJOR を
-VM_NATIVE_MINOR 以上の版で提供するライブラリーで、dllEntry と vmMain をそのプロバイダーでエクスポートする。モジュールは
-一つの翻訳単位で NOS_PROVIDE( "quake3.vm", 1, 0, 0 )（Nocturne の SDK の nos.h）を書き、clang -shared のリンクに
--Wl,--exports=<一覧>（行は「quake3.vm dllEntry」と「quake3.vm vmMain」）を渡す。呼び出しの形（dllEntry に渡す
-システムコールの関数、vmMain の引数）は上流のネイティブのモジュールと同じ。モジュールの種類ごとの API の版は vmMain の
-*_INIT と GETAPIVERSION が照らすので、契約の版はこの呼び出しの形が変わる時だけ上げる。
-*/
-#define VM_NATIVE_PROVIDER "quake3.vm"
-#define VM_NATIVE_MAJOR 1
-#define VM_NATIVE_MINOR 0
-#endif
-
-
 /*
 =================
 Sys_LoadDll
@@ -1815,11 +1800,7 @@ static void * QDECL VM_LoadDll( const char *name, vmMainFunc_t *entryPoint, dllS
 
 	Com_sprintf( filename, sizeof( filename ), "%s" ARCH_STRING DLL_EXT, name );
 
-#ifdef __nocturne__
-	libHandle = FS_LoadLibrary( filename, VM_NATIVE_PROVIDER, VM_NATIVE_MAJOR, VM_NATIVE_MINOR );
-#else
 	libHandle = FS_LoadLibrary( filename );
-#endif
 
 	if ( !libHandle ) {
 		Com_Printf( "VM_LoadDLL '%s' failed\n", filename );
@@ -2079,7 +2060,7 @@ intptr_t QDECL VM_Call( vm_t *vm, int nargs, int callnum, ... )
 		va_list ap;
 		va_start( ap, callnum );
 		for ( i = 0; i < nargs; i++ ) {
-			args[i] = va_arg( ap, int32_t );
+			args[i] = va_arg( ap, int );
 		}
 		va_end( ap );
 
@@ -2100,7 +2081,7 @@ intptr_t QDECL VM_Call( vm_t *vm, int nargs, int callnum, ... )
 		args[0] = callnum;
 		va_start( ap, callnum );
 		for ( i = 0; i < nargs; i++ ) {
-			args[i+1] = va_arg( ap, int32_t );
+			args[i+1] = va_arg( ap, int );
 		}
 		va_end(ap);
 #ifndef NO_VM_COMPILED

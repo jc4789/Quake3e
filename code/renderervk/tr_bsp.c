@@ -502,8 +502,8 @@ static void R_LoadVisibility( const lump_t *l ) {
 	}
 
 	buf = fileBase + l->fileofs;
-	numClusters = LittleLong( ((int *)buf)[0] );
-	clusterBytes = LittleLong( ((int *)buf)[1] );
+	numClusters = LittleLong( ((int32_t *)buf)[0] );
+	clusterBytes = LittleLong( ((int32_t *)buf)[1] );
 
 	buf += VIS_HEADER;
 	len -= VIS_HEADER;
@@ -623,8 +623,8 @@ static void GenerateNormals( srfSurfaceFace_t *face )
 qsort_idx
 =============
 */
-void qsort_idx( int32_t *a, const int n ) {
-	int32_t temp[3], m;
+void qsort_idx( int *a, const int n ) {
+	int temp[3], m;
 	int i, j, x;
 
 	i = 0;
@@ -656,7 +656,7 @@ void qsort_idx( int32_t *a, const int n ) {
 ParseFace
 ===============
 */
-static void ParseFace( const dsurface_t *ds, const drawVert_t *verts, int numPoints, msurface_t *surf, int *srcIndexes, int numIndexes ) {
+static void ParseFace( const dsurface_t *ds, const drawVert_t *verts, int numPoints, msurface_t *surf, const int32_t *srcIndexes, int numIndexes ) {
 	int			i, j;
 	srfSurfaceFace_t	*cv;
 	int			*indexes;
@@ -854,7 +854,7 @@ static void ParseMesh( const dsurface_t *ds, const drawVert_t *verts, int numVer
 ParseTriSurf
 ===============
 */
-static void ParseTriSurf( const dsurface_t *ds, const drawVert_t *verts, int numVerts, msurface_t *surf, int *indexes, int numIndexes ) {
+static void ParseTriSurf( const dsurface_t *ds, const drawVert_t *verts, int numVerts, msurface_t *surf, const int32_t *indexes, int numIndexes ) {
 	srfTriangles_t	*tri;
 	int				i, j;
 	int				lightmapNum;
@@ -1658,7 +1658,7 @@ static void R_LoadSurfaces( const lump_t *surfs, const lump_t *verts, const lump
 	const dsurface_t *in;
 	msurface_t	*out;
 	const drawVert_t *dv;
-	int			*indexes;
+	const int32_t	*indexes;	// the index lump is 32-bit ints
 	int			count, totalVerts, totalIndexes;
 	int			numFaces, numMeshes, numTriSurfs, numFlares;
 	unsigned	firstVert, numVerts, firstIndex, numIndexes;
@@ -1991,7 +1991,7 @@ R_LoadMarksurfaces
 static void R_LoadMarksurfaces( const lump_t *l )
 {	
 	int		i, count;
-	int		*in;
+	const int32_t	*in;
 	msurface_t **out;
 	
 	in = (void *)(fileBase + l->fileofs);
@@ -2005,7 +2005,7 @@ static void R_LoadMarksurfaces( const lump_t *l )
 
 	for ( i=0 ; i<count ; i++)
 	{
-		unsigned j = LittleLong(in[i]);
+		uint32_t j = LittleLong(in[i]);
 		if ( j >= s_worldData.numsurfaces ) {
 			if ( j == 0xFFFFFFFF ) {
 				j = 0; // fix for ut43_azurea_b1 map

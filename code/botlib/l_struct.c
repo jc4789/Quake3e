@@ -173,8 +173,8 @@ static qboolean ReadNumber(source_t *source, const fielddef_t *fd, void *p)
 	} //end if
 	else if ((fd->type & FT_TYPE) == FT_INT)
 	{
-		if (fd->type & FT_UNSIGNED) *(unsigned int *) p = (unsigned int) intval;
-		else *(int *) p = (int) intval;
+		if (fd->type & FT_UNSIGNED) *(uint32_t *) p = (uint32_t) intval;
+		else *(int32_t *) p = (int32_t) intval;
 	} //end else
 	else if ((fd->type & FT_TYPE) == FT_FLOAT)
 	{
@@ -277,7 +277,7 @@ int ReadStructure(source_t *source, const structdef_t *def, char *structure)
 				case FT_INT:
 				{
 					if (!ReadNumber(source, fd, p)) return qfalse;
-					p = (char *) p + sizeof(int);
+					p = (char *) p + sizeof(int32_t);
 					break;
 				} //end case
 				case FT_FLOAT:
@@ -403,8 +403,8 @@ static int WriteStructWithIndent(FILE *fp, const structdef_t *def, const char *s
 				} //end case
 				case FT_INT:
 				{
-					if (fprintf(fp, "%d", *(int *) p) < 0) return qfalse;
-					p = (char *) p + sizeof(int);
+					if (fprintf(fp, "%d", (int) *(int32_t *) p) < 0) return qfalse;
+					p = (char *) p + sizeof(int32_t);
 					break;
 				} //end case
 				case FT_FLOAT:

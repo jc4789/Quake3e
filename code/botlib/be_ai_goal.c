@@ -125,9 +125,9 @@ typedef struct iteminfo_s
 	char classname[32];					//classname of the item
 	char name[MAX_STRINGFIELD];			//name of the item
 	char model[MAX_STRINGFIELD];		//model of the item
-	int modelindex;						//model index
-	int type;							//item type
-	int index;							//index in the inventory
+	int32_t modelindex;					//model index
+	int32_t type;						//item type
+	int32_t index;						//index in the inventory
 	float respawntime;					//respawn time
 	vec3_t mins;						//mins of the item
 	vec3_t maxs;						//maxs of the item
@@ -535,7 +535,9 @@ static void BotInitInfoEntities(void)
 //===========================================================================
 void BotInitLevelItems(void)
 {
-	int i, spawnflags, value;
+	int i;
+	int32_t value;
+	int32_t spawnflags;
 	char classname[MAX_EPAIRKEY];
 	vec3_t origin, end;
 	int ent, goalareanum;
@@ -1286,7 +1288,7 @@ int BotGetSecondGoal(int goalstate, bot_goal_t *goal)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-int BotChooseLTGItem(int goalstate, vec3_t origin, int *inventory, int travelflags)
+int BotChooseLTGItem(int goalstate, vec3_t origin, int32_t *inventory, int travelflags)
 {
 	int areanum, t, weightnum;
 	float weight, bestweight, avoidtime;
@@ -1453,7 +1455,7 @@ int BotChooseLTGItem(int goalstate, vec3_t origin, int *inventory, int travelfla
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-int BotChooseNBGItem(int goalstate, vec3_t origin, int *inventory, int travelflags,
+int BotChooseNBGItem(int goalstate, vec3_t origin, int32_t *inventory, int travelflags,
 														bot_goal_t *ltg, float maxtime)
 {
 	int areanum, t, weightnum, ltg_time;

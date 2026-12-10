@@ -170,9 +170,19 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define OS_STRING "nocturne"
 #define ID_INLINE inline
 
+// パスの名前は \ で区切る
+#undef PATH_SEP
+#define PATH_SEP '\\'
+#undef PATH_SEP_FOREIGN
+#define PATH_SEP_FOREIGN '/'
+
 // ライブラリーのイメージの拡張子（ネイティブの VM のモジュール、qcommon/vm.c）
 #undef DLL_EXT
 #define DLL_EXT ".NLIB"
+
+// int と列挙は 64 bit（Nocturne の docs/nocturne-native-abi.md の §0）。QVM の記憶、ファイルの形式、ネットワークの形が
+// 32 bit と決めている列挙は、この幅を明かに持つ。
+#define Q_ENUM_32 : int32_t
 
 #endif // __nocturne__
 
@@ -228,6 +238,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #endif
 
 // =========================================================================
+
+// enums whose width QVM memory, file formats and the network fix at 32 bits; elsewhere every enum is already int-sized
+#ifndef Q_ENUM_32
+#define Q_ENUM_32
+#endif
 
 //catch missing defines in above blocks
 #if !defined( OS_STRING )

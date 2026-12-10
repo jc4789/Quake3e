@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-// Nocturne の窓と Vulkan の surface。
+// Nocturne の窓と Vulkan の surface。Vulkan は OS の API（vulkan.NLIB、<nocturne/vulkan.h>）。
 // 窓は UI_WINDOW_FLAGS_FRAME_QUEUE | UI_WINDOW_FLAGS_APP_SURFACES：面は Vulkan の swapchain が据え（n_vulkan_surface_create）、
 // present は窓の面の提出（nocturne.ui の surfaces）になる。全画面の窓の大きさは画面の大きさで、UI_EVENT_KIND_RESIZE が
 // 知らせる。全画面の窓は面を直に出すよう頼む（ui_window_direct）。
@@ -34,9 +34,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define WINDOW_TITLE "Quake3e"
 #define FULLSCREEN_WAIT_MS 3000
-
-// vkGetInstanceProcAddr は Vulkan のローダー（user/runtime/src/native/vulkan.c）の関数で、中核のライブラリー core.NLIB のエクスポート。
-extern PFN_vkVoidFunction vkGetInstanceProcAddr( VkInstance instance, const char *pName );
 
 nocturneWindow_t nwin;
 
@@ -191,18 +188,17 @@ VK_CreateSurface
 */
 qboolean VK_CreateSurface( VkInstance instance, VkSurfaceKHR *surface )
 {
-	n_result result;
+	VkResult result;
 
 	if ( !nwin.win )
 		return qfalse;
 
-	result = n_vulkan_surface_create( (size_t)instance, ui_window_id( nwin.win ) );
-	if ( result < 0 ) {
+	result = n_vulkan_surface_create( instance, ui_window_id( nwin.win ), surface );
+	if ( result != VK_SUCCESS ) {
 		Com_Printf( "n_vulkan_surface_create が失敗した：%i\n", (int)result );
 		return qfalse;
 	}
 
-	*surface = (VkSurfaceKHR)(uint64_t)result;
 	return qtrue;
 }
 

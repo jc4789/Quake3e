@@ -159,7 +159,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 //endianness
 short ShortSwap( short l );
-int LongSwap( int l );
+int32_t LongSwap( int32_t l );
 float FloatSwap( const float *f );
 void CopyShortSwap( void *dest, void *src );
 void CopyLongSwap( void *dest, void *src );
@@ -215,7 +215,7 @@ int Q_longjmp_c(void *, int);
 
 typedef unsigned char byte;
 
-typedef enum { qfalse = 0, qtrue } qboolean;
+typedef enum Q_ENUM_32 { qfalse = 0, qtrue } qboolean;
 
 typedef union floatint_u
 {
@@ -232,10 +232,10 @@ typedef union {
 } color4ub_t;
 
 
-typedef int		qhandle_t;
-typedef int		sfxHandle_t;
-typedef int		fileHandle_t;
-typedef int		clipHandle_t;
+typedef int32_t	qhandle_t;
+typedef int32_t	sfxHandle_t;
+typedef int32_t	fileHandle_t;
+typedef int32_t	clipHandle_t;
 
 #define PAD(base, alignment)	(((base)+(alignment)-1) & ~((alignment)-1))
 #define PADLEN(base, alignment)	(PAD((base), (alignment)) - (base))
@@ -294,7 +294,7 @@ typedef int		clipHandle_t;
 #define	MAX_SAY_TEXT	150
 
 // parameters for command buffer stuffing
-typedef enum {
+typedef enum Q_ENUM_32 {
 	EXEC_NOW,			// don't return until completed, a VM should NEVER use this,
 						// because some commands might cause the VM to be unloaded...
 	EXEC_INSERT,		// insert at current position, but don't run yet
@@ -309,7 +309,7 @@ typedef enum {
 
 
 // print levels from renderer (FIXME: set up for game / cgame?)
-typedef enum {
+typedef enum Q_ENUM_32 {
 	PRINT_ALL,
 	PRINT_DEVELOPER,		// only print when "developer 1"
 	PRINT_WARNING,
@@ -322,7 +322,7 @@ typedef enum {
 #endif
 
 // parameters to the main Error routine
-typedef enum {
+typedef enum Q_ENUM_32 {
 	ERR_FATAL,					// exit the entire game with a popup window
 	ERR_DROP,					// print to console and disconnect from game
 	ERR_SERVERDISCONNECT,		// don't kill server
@@ -357,7 +357,7 @@ typedef enum {
 	#define HUNK_DEBUG
 #endif
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	h_high,		// high side / server data
 	h_low,		// low side / client data
 	h_current	// follow current permanent allocation preference
@@ -502,7 +502,7 @@ extern	vec3_t	axisDefault[3];
 
 #define	nanmask (255<<23)
 
-#define	IS_NAN(x) (((*(int *)&x)&nanmask)==nanmask)
+#define	IS_NAN(x) (((*(int32_t *)&x)&nanmask)==nanmask)
 
 float Q_fabs( float f );
 float Q_rsqrt( float f );		// reciprocal square root
@@ -748,7 +748,7 @@ void	COM_ParseWarning( const char *format, ... ) __attribute__ ((format (printf,
 
 char	*COM_ParseComplex( const char **data_p, qboolean allowLineBreak );
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	TK_GENERIC = 0, // for single-char tokens
 	TK_STRING,
 	TK_QUOTED,
@@ -782,9 +782,9 @@ extern tokenType_t com_tokentype;
 
 typedef struct pc_token_s
 {
-	int type;
-	int subtype;
-	int intvalue;
+	int32_t type;
+	int32_t subtype;
+	int32_t intvalue;
 	float floatvalue;
 	char string[MAX_TOKENLENGTH];
 } pc_token_t;
@@ -808,14 +808,14 @@ void Com_RandomBytes( byte *string, int len );
 void Com_SortList( char** list, int n );
 
 // mode parm for FS_FOpenFile
-typedef enum {
+typedef enum Q_ENUM_32 {
 	FS_READ,
 	FS_WRITE,
 	FS_APPEND,
 	FS_APPEND_SYNC
 } fsMode_t;
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	FS_SEEK_CUR,
 	FS_SEEK_END,
 	FS_SEEK_SET
@@ -960,7 +960,7 @@ default values.
 #define CVAR_MODIFIED		0x40000000	// Cvar was modified
 #define CVAR_NONEXISTENT	0x80000000	// Cvar doesn't exist.
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	CV_NONE = 0,
 	CV_FLOAT,
 	CV_INTEGER,
@@ -968,7 +968,7 @@ typedef enum {
 	CV_MAX,
 } cvarValidator_t;
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	CVG_NONE = 0,
 	CVG_RENDERER,
 	CVG_SERVER,
@@ -1003,15 +1003,15 @@ struct cvar_s {
 
 #define	MAX_CVAR_VALUE_STRING	256
 
-typedef int	cvarHandle_t;
+typedef int32_t	cvarHandle_t;
 
 // the modules that run in the virtual machine can't access the cvar_t directly,
 // so they must ask for structured updates
 typedef struct {
 	cvarHandle_t	handle;
-	int			modificationCount;
+	int32_t			modificationCount;
 	float		value;
-	int			integer;
+	int32_t			integer;
 	char		string[MAX_CVAR_VALUE_STRING];
 } vmCvar_t;
 
@@ -1059,9 +1059,9 @@ typedef struct {
 	float		fraction;	// time completed, 1.0 = didn't hit anything
 	vec3_t		endpos;		// final position
 	cplane_t	plane;		// surface normal at impact, transformed to world space
-	int			surfaceFlags;	// surface hit
-	int			contents;	// contents on other side of surface hit
-	int			entityNum;	// entity the contacted surface is a part of
+	int32_t			surfaceFlags;	// surface hit
+	int32_t			contents;	// contents on other side of surface hit
+	int32_t			entityNum;	// entity the contacted surface is a part of
 } trace_t;
 
 // trace->entityNum can also be 0 to (MAX_GENTITIES-1)
@@ -1070,8 +1070,8 @@ typedef struct {
 
 // markfragments are returned by R_MarkFragments()
 typedef struct {
-	int		firstPoint;
-	int		numPoints;
+	int32_t		firstPoint;
+	int32_t		numPoints;
 } markFragment_t;
 
 
@@ -1095,7 +1095,7 @@ typedef struct {
 // sound channels
 // channel 0 never willingly overrides
 // other channels will always override a playing sound on that channel
-typedef enum {
+typedef enum Q_ENUM_32 {
 	CHAN_AUTO,
 	CHAN_LOCAL,		// menu sounds, etc
 	CHAN_WEAPON,
@@ -1154,9 +1154,9 @@ typedef enum {
 
 #define	MAX_GAMESTATE_CHARS	16000
 typedef struct {
-	int			stringOffsets[MAX_CONFIGSTRINGS];
+	int32_t			stringOffsets[MAX_CONFIGSTRINGS];
 	char		stringData[MAX_GAMESTATE_CHARS];
-	int			dataCount;
+	int32_t			dataCount;
 } gameState_t;
 
 //=========================================================
@@ -1182,72 +1182,72 @@ typedef struct {
 // so if a playerState_t is transmitted, the entityState_t can be fully derived
 // from it.
 typedef struct playerState_s {
-	int			commandTime;	// cmd->serverTime of last executed command
-	int			pm_type;
-	int			bobCycle;		// for view bobbing and footstep generation
-	int			pm_flags;		// ducked, jump_held, etc
-	int			pm_time;
+	int32_t			commandTime;	// cmd->serverTime of last executed command
+	int32_t			pm_type;
+	int32_t			bobCycle;		// for view bobbing and footstep generation
+	int32_t			pm_flags;		// ducked, jump_held, etc
+	int32_t			pm_time;
 
 	vec3_t		origin;
 	vec3_t		velocity;
-	int			weaponTime;
-	int			gravity;
-	int			speed;
-	int			delta_angles[3];	// add to command angles to get view direction
+	int32_t			weaponTime;
+	int32_t			gravity;
+	int32_t			speed;
+	int32_t			delta_angles[3];	// add to command angles to get view direction
 									// changed by spawns, rotating objects, and teleporters
 
-	int			groundEntityNum;// ENTITYNUM_NONE = in air
+	int32_t			groundEntityNum;// ENTITYNUM_NONE = in air
 
-	int			legsTimer;		// don't change low priority animations until this runs out
-	int			legsAnim;		// mask off ANIM_TOGGLEBIT
+	int32_t			legsTimer;		// don't change low priority animations until this runs out
+	int32_t			legsAnim;		// mask off ANIM_TOGGLEBIT
 
-	int			torsoTimer;		// don't change low priority animations until this runs out
-	int			torsoAnim;		// mask off ANIM_TOGGLEBIT
+	int32_t			torsoTimer;		// don't change low priority animations until this runs out
+	int32_t			torsoAnim;		// mask off ANIM_TOGGLEBIT
 
-	int			movementDir;	// a number 0 to 7 that represents the relative angle
+	int32_t			movementDir;	// a number 0 to 7 that represents the relative angle
 								// of movement to the view angle (axial and diagonals)
 								// when at rest, the value will remain unchanged
 								// used to twist the legs during strafing
 
 	vec3_t		grapplePoint;	// location of grapple to pull towards if PMF_GRAPPLE_PULL
 
-	int			eFlags;			// copied to entityState_t->eFlags
+	int32_t			eFlags;			// copied to entityState_t->eFlags
 
-	int			eventSequence;	// pmove generated events
-	int			events[MAX_PS_EVENTS];
-	int			eventParms[MAX_PS_EVENTS];
+	int32_t			eventSequence;	// pmove generated events
+	int32_t			events[MAX_PS_EVENTS];
+	int32_t			eventParms[MAX_PS_EVENTS];
 
-	int			externalEvent;	// events set on player from another source
-	int			externalEventParm;
-	int			externalEventTime;
+	int32_t			externalEvent;	// events set on player from another source
+	int32_t			externalEventParm;
+	int32_t			externalEventTime;
 
-	int			clientNum;		// ranges from 0 to MAX_CLIENTS-1
-	int			weapon;			// copied to entityState_t->weapon
-	int			weaponstate;
+	int32_t			clientNum;		// ranges from 0 to MAX_CLIENTS-1
+	int32_t			weapon;			// copied to entityState_t->weapon
+	int32_t			weaponstate;
 
 	vec3_t		viewangles;		// for fixed views
-	int			viewheight;
+	int32_t			viewheight;
 
 	// damage feedback
-	int			damageEvent;	// when it changes, latch the other parms
-	int			damageYaw;
-	int			damagePitch;
-	int			damageCount;
+	int32_t			damageEvent;	// when it changes, latch the other parms
+	int32_t			damageYaw;
+	int32_t			damagePitch;
+	int32_t			damageCount;
 
-	int			stats[MAX_STATS];
-	int			persistant[MAX_PERSISTANT];	// stats that aren't cleared on death
-	int			powerups[MAX_POWERUPS];	// level.time that the powerup runs out
-	int			ammo[MAX_WEAPONS];
+	int32_t			stats[MAX_STATS];
+	int32_t			persistant[MAX_PERSISTANT];	// stats that aren't cleared on death
+	int32_t			powerups[MAX_POWERUPS];	// level.time that the powerup runs out
+	int32_t			ammo[MAX_WEAPONS];
 
-	int			generic1;
-	int			loopSound;
-	int			jumppad_ent;	// jumppad entity hit this frame
+	int32_t			generic1;
+	int32_t			loopSound;
+	int32_t			jumppad_ent;	// jumppad entity hit this frame
 
 	// not communicated over the net at all
-	int			ping;			// server to game info for scoreboard
-	int			pmove_framecount;	// FIXME: don't transmit over the network
-	int			jumppad_frame;
-	int			entityEventSequence;
+	int32_t			ping;			// server to game info for scoreboard
+	int32_t			pmove_framecount;	// FIXME: don't transmit over the network
+	int32_t			jumppad_frame;
+	int32_t			entityEventSequence;
 } playerState_t;
 
 
@@ -1282,9 +1282,9 @@ typedef struct playerState_s {
 
 // usercmd_t is sent to the server each client frame
 typedef struct usercmd_s {
-	int				serverTime;
-	int				angles[3];
-	int 			buttons;
+	int32_t				serverTime;
+	int32_t				angles[3];
+	int32_t 			buttons;
 	byte			weapon;           // weapon 
 	signed char	forwardmove, rightmove, upmove;
 } usercmd_t;
@@ -1294,7 +1294,7 @@ typedef struct usercmd_s {
 // if entityState->solid == SOLID_BMODEL, modelindex is an inline model number
 #define	SOLID_BMODEL	0xffffff
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	TR_STATIONARY,
 	TR_INTERPOLATE,				// non-parametric, but interpolate between snapshots
 	TR_LINEAR,
@@ -1305,8 +1305,8 @@ typedef enum {
 
 typedef struct {
 	trType_t	trType;
-	int		trTime;
-	int		trDuration;			// if non 0, trTime + trDuration = stop time
+	int32_t		trTime;
+	int32_t		trDuration;			// if non 0, trTime + trDuration = stop time
 	vec3_t	trBase;
 	vec3_t	trDelta;			// velocity, etc
 } trajectory_t;
@@ -1319,15 +1319,15 @@ typedef struct {
 // the structure size is fairly large
 
 typedef struct entityState_s {
-	int		number;			// entity index
-	int		eType;			// entityType_t
-	int		eFlags;
+	int32_t		number;			// entity index
+	int32_t		eType;			// entityType_t
+	int32_t		eFlags;
 
 	trajectory_t	pos;	// for calculating position
 	trajectory_t	apos;	// for calculating angles
 
-	int		time;
-	int		time2;
+	int32_t		time;
+	int32_t		time2;
 
 	vec3_t	origin;
 	vec3_t	origin2;
@@ -1335,34 +1335,34 @@ typedef struct entityState_s {
 	vec3_t	angles;
 	vec3_t	angles2;
 
-	int		otherEntityNum;	// shotgun sources, etc
-	int		otherEntityNum2;
+	int32_t		otherEntityNum;	// shotgun sources, etc
+	int32_t		otherEntityNum2;
 
-	int		groundEntityNum;	// ENTITYNUM_NONE = in air
+	int32_t		groundEntityNum;	// ENTITYNUM_NONE = in air
 
-	int		constantLight;	// r + (g<<8) + (b<<16) + (intensity<<24)
-	int		loopSound;		// constantly loop this sound
+	int32_t		constantLight;	// r + (g<<8) + (b<<16) + (intensity<<24)
+	int32_t		loopSound;		// constantly loop this sound
 
-	int		modelindex;
-	int		modelindex2;
-	int		clientNum;		// 0 to (MAX_CLIENTS - 1), for players and corpses
-	int		frame;
+	int32_t		modelindex;
+	int32_t		modelindex2;
+	int32_t		clientNum;		// 0 to (MAX_CLIENTS - 1), for players and corpses
+	int32_t		frame;
 
-	int		solid;			// for client side prediction, trap_linkentity sets this properly
+	int32_t		solid;			// for client side prediction, trap_linkentity sets this properly
 
-	int		event;			// impulse events -- muzzle flashes, footsteps, etc
-	int		eventParm;
+	int32_t		event;			// impulse events -- muzzle flashes, footsteps, etc
+	int32_t		eventParm;
 
 	// for players
-	int		powerups;		// bit flags
-	int		weapon;			// determines weapon and flash model, etc
-	int		legsAnim;		// mask off ANIM_TOGGLEBIT
-	int		torsoAnim;		// mask off ANIM_TOGGLEBIT
+	int32_t		powerups;		// bit flags
+	int32_t		weapon;			// determines weapon and flash model, etc
+	int32_t		legsAnim;		// mask off ANIM_TOGGLEBIT
+	int32_t		torsoAnim;		// mask off ANIM_TOGGLEBIT
 
-	int		generic1;
+	int32_t		generic1;
 } entityState_t;
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	CA_UNINITIALIZED,
 	CA_DISCONNECTED, 	// not talking to a server
 	CA_AUTHORIZING,		// not used any more, was checking cd key 
@@ -1383,13 +1383,13 @@ typedef enum {
 #define GLYPH_CHAREND 127
 #define GLYPHS_PER_FONT GLYPH_END - GLYPH_START + 1
 typedef struct {
-  int height;       // number of scan lines
-  int top;          // top of glyph in buffer
-  int bottom;       // bottom of glyph in buffer
-  int pitch;        // width for copying
-  int xSkip;        // x adjustment
-  int imageWidth;   // width of actual image
-  int imageHeight;  // height of actual image
+  int32_t height;       // number of scan lines
+  int32_t top;          // top of glyph in buffer
+  int32_t bottom;       // bottom of glyph in buffer
+  int32_t pitch;        // width for copying
+  int32_t xSkip;        // x adjustment
+  int32_t imageWidth;   // width of actual image
+  int32_t imageHeight;  // height of actual image
   float s;          // x offset in image where glyph starts
   float t;          // y offset in image where glyph starts
   float s2;
@@ -1411,15 +1411,15 @@ typedef struct {
 
 
 typedef struct qtime_s {
-	int tm_sec;     /* seconds after the minute - [0,59] */
-	int tm_min;     /* minutes after the hour - [0,59] */
-	int tm_hour;    /* hours since midnight - [0,23] */
-	int tm_mday;    /* day of the month - [1,31] */
-	int tm_mon;     /* months since January - [0,11] */
-	int tm_year;    /* years since 1900 */
-	int tm_wday;    /* days since Sunday - [0,6] */
-	int tm_yday;    /* days since January 1 - [0,365] */
-	int tm_isdst;   /* daylight savings time flag */
+	int32_t tm_sec;     /* seconds after the minute - [0,59] */
+	int32_t tm_min;     /* minutes after the hour - [0,59] */
+	int32_t tm_hour;    /* hours since midnight - [0,23] */
+	int32_t tm_mday;    /* day of the month - [1,31] */
+	int32_t tm_mon;     /* months since January - [0,11] */
+	int32_t tm_year;    /* years since 1900 */
+	int32_t tm_wday;    /* days since Sunday - [0,6] */
+	int32_t tm_yday;    /* days since January 1 - [0,365] */
+	int32_t tm_isdst;   /* daylight savings time flag */
 } qtime_t;
 
 
@@ -1432,7 +1432,7 @@ typedef struct qtime_s {
 
 
 // cinematic states
-typedef enum {
+typedef enum Q_ENUM_32 {
 	FMV_IDLE,
 	FMV_PLAY,		// play
 	FMV_EOF,		// all other conditions, i.e. stop/EOF/abort
@@ -1442,7 +1442,7 @@ typedef enum {
 	FMV_ID_WAIT
 } e_status;
 
-typedef enum _flag_status {
+typedef enum _flag_status Q_ENUM_32 {
 	FLAG_ATBASE = 0,
 	FLAG_TAKEN,			// CTF
 	FLAG_TAKEN_RED,		// One Flag CTF

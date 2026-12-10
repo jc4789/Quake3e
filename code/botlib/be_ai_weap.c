@@ -390,7 +390,7 @@ void BotGetWeaponInfo(int weaponstate, int weapon, weaponinfo_t *weaponinfo)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-int BotChooseBestFightWeapon(int weaponstate, int *inventory)
+int BotChooseBestFightWeapon(int weaponstate, int32_t *inventory)
 {
 	int i, index, bestweapon;
 	float weight, bestweight;

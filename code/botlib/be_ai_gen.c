@@ -87,7 +87,7 @@ static int GeneticSelection(int numranks, const float *rankings)
 // Returns:				-
 // Changes Globals:		-
 //===========================================================================
-int GeneticParentsAndChildSelection(int numranks, float *ranks, int *parent1, int *parent2, int *child)
+int GeneticParentsAndChildSelection(int numranks, float *ranks, int32_t *parent1, int32_t *parent2, int32_t *child)
 {
 	float rankings[256], max;
 	int i;

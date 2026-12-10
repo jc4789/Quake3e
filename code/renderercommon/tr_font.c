@@ -307,7 +307,7 @@ static int fdOffset;
 static byte	*fdFile;
 
 static int readInt( void ) {
-	int i = ((unsigned int)fdFile[fdOffset] | ((unsigned int)fdFile[fdOffset+1]<<8) | ((unsigned int)fdFile[fdOffset+2]<<16) | ((unsigned int)fdFile[fdOffset+3]<<24));
+	int i = (int32_t)((uint32_t)fdFile[fdOffset] | ((uint32_t)fdFile[fdOffset+1]<<8) | ((uint32_t)fdFile[fdOffset+2]<<16) | ((uint32_t)fdFile[fdOffset+3]<<24));
 	fdOffset += 4;
 	return i;
 }

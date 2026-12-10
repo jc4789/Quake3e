@@ -579,7 +579,7 @@ int FindFuzzyWeight(const weightconfig_t *wc, const char *name)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-static float FuzzyWeight_r(int *inventory, fuzzyseperator_t *fs)
+static float FuzzyWeight_r(int32_t *inventory, fuzzyseperator_t *fs)
 {
 	float scale, w1, w2;
 
@@ -616,7 +616,7 @@ static float FuzzyWeight_r(int *inventory, fuzzyseperator_t *fs)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-static float FuzzyWeightUndecided_r(int *inventory, fuzzyseperator_t *fs)
+static float FuzzyWeightUndecided_r(int32_t *inventory, fuzzyseperator_t *fs)
 {
 	float scale, w1, w2;
 
@@ -653,7 +653,7 @@ static float FuzzyWeightUndecided_r(int *inventory, fuzzyseperator_t *fs)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-float FuzzyWeight(int *inventory, weightconfig_t *wc, int weightnum)
+float FuzzyWeight(int32_t *inventory, weightconfig_t *wc, int weightnum)
 {
 #ifdef EVALUATERECURSIVELY
 	return FuzzyWeight_r(inventory, wc->weights[weightnum].firstseperator);
@@ -684,7 +684,7 @@ float FuzzyWeight(int *inventory, weightconfig_t *wc, int weightnum)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-float FuzzyWeightUndecided(int *inventory, weightconfig_t *wc, int weightnum)
+float FuzzyWeightUndecided(int32_t *inventory, weightconfig_t *wc, int weightnum)
 {
 #ifdef EVALUATERECURSIVELY
 	return FuzzyWeightUndecided_r(inventory, wc->weights[weightnum].firstseperator);

@@ -92,7 +92,7 @@ static int CL_GetCurrentCmdNumber( void ) {
 CL_GetCurrentSnapshotNumber
 ====================
 */
-static void CL_GetCurrentSnapshotNumber( int *snapshotNumber, int *serverTime ) {
+static void CL_GetCurrentSnapshotNumber( int32_t *snapshotNumber, int32_t *serverTime ) {
 	*snapshotNumber = cl.snap.messageNum;
 	*serverTime = cl.snap.serverTime;
 }

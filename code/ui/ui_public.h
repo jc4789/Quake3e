@@ -27,14 +27,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 typedef struct {
 	connstate_t		connState;
-	int				connectPacketCount;
-	int				clientNum;
+	int32_t				connectPacketCount;
+	int32_t				clientNum;
 	char			servername[MAX_STRING_CHARS];
 	char			updateInfoString[MAX_STRING_CHARS];
 	char			messageString[MAX_STRING_CHARS];
 } uiClientState_t;
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	UI_ERROR,
 	UI_PRINT,
 	UI_MILLISECONDS,
@@ -136,7 +136,7 @@ typedef enum {
 
 } uiImport_t;
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	UIMENU_NONE,
 	UIMENU_MAIN,
 	UIMENU_INGAME,
@@ -153,7 +153,7 @@ typedef enum {
 #define SORT_PING			4
 #define SORT_PUNKBUSTER		5
 
-typedef enum {
+typedef enum Q_ENUM_32 {
 	UI_GETAPIVERSION = 0,	// system reserved
 
 	UI_INIT,

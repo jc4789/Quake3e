@@ -56,9 +56,9 @@ int AAS_PointPresenceType(vec3_t point);
 //returns the result of the trace of a client bbox
 aas_trace_t AAS_TraceClientBBox(vec3_t start, vec3_t end, int presencetype, int passent);
 //stores the areas the trace went through and returns the number of passed areas
-int AAS_TraceAreas(vec3_t start, vec3_t end, int *areas, vec3_t *points, int maxareas);
+int AAS_TraceAreas(vec3_t start, vec3_t end, int32_t *areas, vec3_t *points, int maxareas);
 //returns the areas the bounding box is in
-int AAS_BBoxAreas(vec3_t absmins, vec3_t absmaxs, int *areas, int maxareas);
+int AAS_BBoxAreas(vec3_t absmins, vec3_t absmaxs, int32_t *areas, int maxareas);
 //return area information
 int AAS_AreaInfo( int areanum, aas_areainfo_t *info );
 //returns the area the point is in

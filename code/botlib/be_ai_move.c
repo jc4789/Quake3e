@@ -239,7 +239,8 @@ static float AngleDiff(float ang1, float ang2)
 int BotFuzzyPointReachabilityArea(vec3_t origin)
 {
 	int firstareanum, j, x, y, z;
-	int areas[10], numareas, areanum, bestareanum;
+	int numareas, areanum, bestareanum;
+	int32_t areas[10];
 	float dist, bestdist;
 	vec3_t points[10], v, end;
 
@@ -3351,7 +3352,8 @@ void BotMoveToGoal(bot_moveresult_t *result, int movestate, bot_goal_t *goal, in
 	} //end if
 	else
 	{
-		int i, numareas, areas[16];
+		int i, numareas;
+		int32_t areas[16];
 		vec3_t end;
 
 		//special handling of jump pads when the bot uses a jump pad without knowing it
