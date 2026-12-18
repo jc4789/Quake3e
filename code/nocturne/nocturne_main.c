@@ -154,7 +154,9 @@ static const char *ResultText( n_result r, char *text, size_t capacity )
 }
 
 // NFrame の中の字の slice を text に NUL で終えて書く。
+static const char *FrameText( const struct n_frame *frame, struct n_frame_slice slice, char *text, size_t capacity )
 {
+	n_text t = n_frame_slice_fits( frame, slice, 1 ) ? n_frame_text( frame, slice ) : (n_text){ 0 };
 	size_t length = t.byte_len < capacity ? (size_t)t.byte_len : capacity - 1;
 
 	memcpy( text, t.utf8_ptr, length );
@@ -308,8 +310,10 @@ static char *CommandLine( const struct n_startup_frame *start )
 			Com_sprintf( number, sizeof( number ), "%lld", (long long)args[i].number );
 			text = (n_text){ (const uint8_t *)number, strlen( number ) };
 		} else if ( args[i].kind == N_COMMAND_ARG_FLAG ) {
+			if ( n_frame_slice_fits( frame, args[i].name, 1 ) )
 				text = n_frame_text( frame, args[i].name );
 			prefix = text.byte_len == 1 ? "-" : "--";
+		} else if ( n_frame_slice_fits( frame, args[i].text, 1 ) ) {
 			text = n_frame_text( frame, args[i].text );
 		}
 

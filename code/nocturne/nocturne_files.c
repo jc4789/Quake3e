@@ -80,6 +80,7 @@ const char *Sys_Pwd( void )
 			sizeof( struct n_store_path ), &frame ) >= 0 ) {
 		const struct n_store_path *answer = n_frame_payload( frame );
 
+		if ( n_frame_slice_fits( frame, answer->path, 1 ) ) {
 			n_text path = n_frame_text( frame, answer->path );
 
 			if ( path.byte_len < sizeof( pwd ) ) {
@@ -143,6 +144,7 @@ static qboolean PathInfo( const char *ospath, qboolean *isFile, uint64_t *size, 
 	n_handle_close( h );
 
 	info = n_frame_payload( frame );
+	type = n_frame_slice_fits( frame, info->type, 1 ) ? n_frame_text( frame, info->type ) : (n_text){ 0 };
 	*isFile = ( type.byte_len == sizeof( N_TYPE_FILE ) - 1 && !memcmp( type.utf8_ptr, N_TYPE_FILE, type.byte_len ) ) ? qtrue : qfalse;
 	if ( size )
 		*size = info->size;
@@ -290,6 +292,7 @@ static void ListChildren( n_handle node, qboolean ( *visit )( void *context, con
 		}
 		if ( r <= 0 || !n_frame_fits( frame, capacity ) || !n_frame_is( frame, N_STORE_LIST_SCHEMA ) )
 			break;
+		children = n_frame_array( frame, (struct n_frame_slice){ sizeof( *frame ), (uint64_t)r }, sizeof( *children ) );
 		if ( !children )
 			break;
 
@@ -297,6 +300,7 @@ static void ListChildren( n_handle node, qboolean ( *visit )( void *context, con
 			char name[ MAX_OSPATH ];
 			n_text text, type;
 
+			if ( !n_frame_slice_fits( frame, children[i].name, 1 ) || !n_frame_slice_fits( frame, children[i].type, 1 ) )
 				continue;
 			text = n_frame_text( frame, children[i].name );
 			type = n_frame_text( frame, children[i].type );
