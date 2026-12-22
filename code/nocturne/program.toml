@@ -1,4 +1,4 @@
-# Quake3e のプログラムの宣言（Nocturne の docs/nos.md の 3.9）。
+# Quake3e のプログラムの宣言。
 
 folder = "Quake3e"
 
@@ -6,8 +6,24 @@ folder = "Quake3e"
 ja = "Quake3e"
 en = "Quake3e"
 
+# 動作の文は、Quake のコマンドライン。
 [[launch]]
 show = ["menu", "desktop"]
 
-# 端末からの起動：引数は Quake のコマンドライン（例：+timedemo 1 +demo four）。
+[[launch.tasks]]
+name = { ja = "ウィンドウで始める", en = "Start in a window" }
+action = "+set r_fullscreen 0"
+
+[[launch.tasks]]
+name = { ja = "全画面で始める", en = "Start in fullscreen" }
+action = "+set r_fullscreen 1"
+
+[[launch.tasks]]
+name = { ja = "設定を読まずに始める", en = "Start without the saved settings" }
+action = "+safe"
+
+# 端末からの起動。引数は Quake のコマンドライン（例：quake3e +set r_fullscreen 0 +map q3dm17）。
 [command.quake3e]
+arguments = [
+  { name = "commands", type = "text" },
+]

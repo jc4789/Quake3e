@@ -1,5 +1,5 @@
-# Quake3e を Nocturne のプログラムにするビルドの宣言（Nocturne の docs/build.md）。OS の木の外で、SDK の見出しと
-# OS の .NLIB だけを使う。
+# Quake3e を Nocturne のプログラムにするビルドの宣言。OS の木の外で、SDK の見出しと OS の .NLIB だけを使う。
+# sdk/SDK は、SDK の Include と Libraries を置くフォルダー（git の管理外）。Nocturne の上では "default" でよい。
 
 [profile.release]
 optimize = "fast"
@@ -25,14 +25,19 @@ exclude = [
   "code/qcommon/vm_aarch64.c",
   "code/qcommon/vm_armv7l.c",
   "code/qcommon/vm_powerpc.c",
-  "code/qcommon/vm_x86.c",
   "code/renderervk/shaders",
 ]
 headers = [ "code/libogg/include", "code/libvorbis/include", "code/libvorbis/lib" ]
-defines = [ "NDEBUG", "USE_VULKAN_API", "USE_OGG_VORBIS", "NO_VM_COMPILED" ]
-sdk = "/home/julia/Nocturne-OS/build/folder/SDK"
-os_libraries = [ "core", "c", "ui", "audio", "net", "vulkan" ]
-attach = [ { name = "program", file = "code/nocturne/program.toml" } ]
+defines = [ "NDEBUG", "USE_VULKAN_API", "USE_OGG_VORBIS", "NO_GETENV" ]
+sdk = "sdk/SDK"
+os_libraries = [ "core", "c", "ui", "audio", "net", "gpu", "vulkan" ]
+# つぶれた三角形の外積が 0 になり、ほかの機械の server と同じ動きを計算するよう、積を丸めてから足す。
+float_model = "precise"
+fp_contract = "off"
+attach = [
+  { name = "program", file = "code/nocturne/program.toml" },
+  { name = "icon", file = "code/nocturne/icon.svg" },
+]
 warnings = "none"
 error_limit = 0
 
