@@ -204,9 +204,6 @@ struct vm_s {
 
 	vmFunc_t	codeBase;
 	unsigned int codeSize;			// code + jump targets, needed for proper munmap()
-#ifdef __nocturne__
-	int32_t		codeRegion;			// codeBase のコードの領域のハンドルの番号（vm_x86.c）
-#endif
 	unsigned int codeLength;		// just for information
 
 	int32_t		instructionCount;
@@ -246,7 +243,7 @@ int32_t VM_CallInterpreted2( vm_t *vm, int nargs, int32_t *args );
 vmSymbol_t *VM_ValueToFunctionSymbol( vm_t *vm, int value );
 int VM_SymbolToValue( vm_t *vm, const char *symbol );
 const char *VM_ValueToSymbol( vm_t *vm, int value );
-void VM_LogSyscalls( int *args );
+void VM_LogSyscalls( int32_t *args );
 
 const char *VM_LoadInstructions( const byte *code_pos, int codeLength, int instructionCount, instruction_t *buf );
 const char *VM_CheckInstructions( instruction_t *buf, int instructionCount,

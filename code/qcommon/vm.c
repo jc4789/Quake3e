@@ -235,11 +235,11 @@ void VM_Debug( int level ) {
 VM_CheckBounds
 ==============
 */
-void VM_CheckBounds( const vm_t *vm, unsigned int address, unsigned int length )
+void VM_CheckBounds( const vm_t *vm, uint32_t address, uint32_t length )
 {
 	//if ( !vm->entryPoint )
 	{
-		if ( (address | length) > vm->dataMask || (address + length) > vm->dataMask )
+		if ( (address | length) > vm->dataMask || (uint32_t)(address + length) > vm->dataMask )
 		{
 			Com_Error( ERR_DROP, "program tried to bypass data segment bounds" );
 		}
@@ -252,11 +252,11 @@ void VM_CheckBounds( const vm_t *vm, unsigned int address, unsigned int length )
 VM_CheckBounds2
 ==============
 */
-void VM_CheckBounds2( const vm_t *vm, unsigned int addr1, unsigned int addr2, unsigned int length )
+void VM_CheckBounds2( const vm_t *vm, uint32_t addr1, uint32_t addr2, uint32_t length )
 {
 	//if ( !vm->entryPoint )
 	{
-		if ( (addr1 | addr2 | length) > vm->dataMask || (addr1 + length) > vm->dataMask || (addr2+length) > vm->dataMask )
+		if ( (addr1 | addr2 | length) > vm->dataMask || (uint32_t)(addr1 + length) > vm->dataMask || (uint32_t)(addr2+length) > vm->dataMask )
 		{
 			Com_Error( ERR_DROP, "program tried to bypass data segment bounds" );
 		}
@@ -269,7 +269,7 @@ void VM_CheckBounds2( const vm_t *vm, unsigned int addr1, unsigned int addr2, un
 VM_CheckBounds3
 ==============
 */
-void VM_CheckBounds3( const vm_t *vm, unsigned int address, unsigned int count, unsigned int size )
+void VM_CheckBounds3( const vm_t *vm, uint32_t address, uint32_t count, uint32_t size )
 {
 	if ( !vm->entryPoint )
 	{
@@ -595,7 +595,7 @@ static void VM_SwapLongs( void *data, int length )
 
 static int Load_JTS( vm_t *vm, uint32_t crc32, void *data, int vmPakIndex ) {
 	char		filename[MAX_QPATH];
-	int			header[2];
+	int32_t		header[2];
 	int			length;
 	fileHandle_t fh;
 
@@ -635,9 +635,9 @@ static int Load_JTS( vm_t *vm, uint32_t crc32, void *data, int vmPakIndex ) {
 	// byte swap the header
 	VM_SwapLongs( header, sizeof( header  ) );
 
-	if ( (unsigned int)header[0] != crc32 ) {
+	if ( (uint32_t)header[0] != crc32 ) {
 		if ( data )
-			Com_Printf( " crc32 mismatch: %08X <-> %08X.\n", header[0], crc32 );
+			Com_Printf( " crc32 mismatch: %08X <-> %08X.\n", (uint32_t)header[0], crc32 );
 		FS_FCloseFile( fh );
 		return -1;
 	}
@@ -1880,8 +1880,8 @@ vm_t *VM_Create( vmIndex_t index, syscall_t systemCalls, dllSyscall_t dllSyscall
 		vm->dllHandle = VM_LoadDll( name, &vm->entryPoint, dllSyscalls );
 		if ( vm->dllHandle ) {
 			vm->privateFlag = 0; // allow reading private cvars
-			vm->dataAlloc = ~0U;
-			vm->dataMask = ~0U;
+			vm->dataAlloc = UINT32_MAX;
+			vm->dataMask = UINT32_MAX;
 			vm->dataBase = 0;
 			return vm;
 		}
@@ -2236,7 +2236,7 @@ VM_LogSyscalls
 Insert calls to this while debugging the vm compiler
 ===============
 */
-void VM_LogSyscalls( int *args ) {
+void VM_LogSyscalls( int32_t *args ) {
 #if 0
 	static	int		callnum;
 	static	FILE	*f;
@@ -2248,7 +2248,7 @@ void VM_LogSyscalls( int *args ) {
 		}
 	}
 	callnum++;
-	fprintf( f, "%i: %p (%i) = %i %i %i %i\n", callnum, (void*)(args - (int *)currentVM->dataBase),
+	fprintf( f, "%i: %p (%i) = %i %i %i %i\n", callnum, (void*)(args - (int32_t *)currentVM->dataBase),
 		args[0], args[1], args[2], args[3], args[4] );
 #endif
 }

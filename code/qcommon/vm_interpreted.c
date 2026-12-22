@@ -2,6 +2,7 @@
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 Copyright (C) 2012-2020 Quake3e project
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -530,44 +531,52 @@ nextInstruction2:
 			*opStack = ~ r0.u;
 			break;
 
+		// the shift count is the low 5 bits, as in the compiled code
 		case OP_LSH:
-			*(--opStack) = r1.i << r0.i;
+			*(--opStack) = r1.u << ( r0.i & 31 );
 			break;
 
 		case OP_RSHI:
-			*(--opStack) = r1.i >> r0.i;
+			*(--opStack) = r1.i >> ( r0.i & 31 );
 			break;
 
 		case OP_RSHU:
-			*(--opStack) = r1.u >> r0.i;
+			*(--opStack) = r1.u >> ( r0.i & 31 );
 			break;
 
+		// opStack holds 32-bit integers, a float goes there as its bits
 		case OP_NEGF:
-			*(float *)opStack =  - r0.f;
+			r0.f = - r0.f;
+			*opStack = r0.i;
 			break;
 
 		case OP_ADDF:
-			*(float *)(--opStack) = r1.f + r0.f;
+			r0.f = r1.f + r0.f;
+			*(--opStack) = r0.i;
 			break;
 
 		case OP_SUBF:
-			*(float *)(--opStack) = r1.f - r0.f;
+			r0.f = r1.f - r0.f;
+			*(--opStack) = r0.i;
 			break;
 
 		case OP_DIVF:
-			*(float *)(--opStack) = r1.f / r0.f;
+			r0.f = r1.f / r0.f;
+			*(--opStack) = r0.i;
 			break;
 
 		case OP_MULF:
-			*(float *)(--opStack) = r1.f * r0.f;
+			r0.f = r1.f * r0.f;
+			*(--opStack) = r0.i;
 			break;
 
 		case OP_CVIF:
-			*(float *)opStack = (float) r0.i;
+			r0.f = (float) r0.i;
+			*opStack = r0.i;
 			break;
 
 		case OP_CVFI:
-			*opStack = (int) r0.f;
+			*opStack = (int32_t) r0.f;
 			break;
 
 		case MOP_LOCAL_LOAD4:

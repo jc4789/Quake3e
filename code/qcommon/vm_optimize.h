@@ -2,6 +2,7 @@
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 Copyright (C) 2011-2026 Quake3e project
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -964,7 +965,7 @@ static uint32_t dyn_alloc_rx( void )
 		}
 	}
 
-	return ~0U;
+	return UINT32_MAX;
 }
 #endif // DYN_ALLOC_SX
 
@@ -977,7 +978,7 @@ static uint32_t alloc_rx( uint32_t pref )
 #ifdef DYN_ALLOC_RX
 	if ( ( pref & FORCED ) == 0 ) {
 		uint32_t v = dyn_alloc_rx();
-		if ( v == ~0U ) {
+		if ( v == UINT32_MAX ) {
 			DROP( "no free registers at ip %i, pref %x, opStack %i, mask %04x", ip, pref, opstack * 4, build_rx_mask() );
 		}
 		return v;
@@ -1054,7 +1055,7 @@ static uint32_t dyn_alloc_sx( void )
 		}
 	}
 
-	return ~0U;
+	return UINT32_MAX;
 }
 #endif
 
@@ -1067,7 +1068,7 @@ static uint32_t alloc_sx( uint32_t pref )
 #ifdef DYN_ALLOC_SX
 	if ( ( pref & FORCED ) == 0 ) {
 		uint32_t v = dyn_alloc_sx();
-		if ( v == ~0U ) {
+		if ( v == UINT32_MAX ) {
 			DROP( "no free registers at ip %i, pref %x, opStack %i, mask %04x", ip, pref, opstack * 4, build_sx_mask() );
 		}
 		return v;

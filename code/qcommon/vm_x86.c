@@ -214,8 +214,8 @@ typedef enum {
 #endif
 
 static	byte     *code;
-// code に書く番地と、生成したコードが走る番地の差。Nocturne では書ける記憶にコードを生成してからコードの領域へコピーするので、
-// コードに埋める自分の番地（instructionPointers など）にはこの差を足す。ほかの系では 0。
+static	int      dataOfs;	// offset of the literals and instructionPointers from the start of the code
+// コードが走る番地と、生成する間に code に書く番地の差。Nocturne だけで 0 でない。
 static	intptr_t codeDelta;
 static	int      compiledOfs;
 static	int      *instructionOffsets;
@@ -287,6 +287,9 @@ static int VM_SearchLiteral( const uint32_t value )
 #endif // USE_LITERAL_POOL
 
 static void *VM_Alloc_Compiled( vm_t *vm, int codeLength, int tableLength );
+#ifdef __nocturne__
+static n_result VM_Install_Compiled( vm_t *vm );
+#endif
 static void VM_Destroy_Compiled( vm_t *vm );
 static void VM_FreeBuffers( void );
 
@@ -304,10 +307,10 @@ static void Emit8( int64_t v );
 		Com_Error( ERR_DROP, "%s: " reason, __func__, __VA_ARGS__ ); \
 	} while(0)
 #else
-#define DROP( reason, args... ) \
+#define DROP( reason, ... ) \
 	do { \
 		VM_FreeBuffers(); \
-		Com_Error( ERR_DROP, "%s: " reason, __func__, ##args ); \
+		Com_Error( ERR_DROP, "%s: " reason, __func__ __VA_OPT__(,) __VA_ARGS__ ); \
 	} while(0)
 #endif
 
@@ -2011,6 +2014,15 @@ static void EmitAlign( int align )
 }
 
 
+// 間接の分岐の先の頭に置く、着地の命令
+static void EmitBranchTarget( void )
+{
+#ifdef __nocturne__
+	EmitString( "F3 0F 1E FA" );	// endbr64
+#endif
+}
+
+
 #if JUMP_OPTIMIZE
 static const char *NearJumpStr( int op )
 {
@@ -2554,6 +2566,7 @@ static void EmitOSOFFunc( vm_t *vm )
 
 static void EmitBADJFunc( vm_t *vm )
 {
+	EmitBranchTarget();			// instructionPointers の使われない項目が指す
 	mov_rx_ptr( R_EAX, &badJumpPtr ); // mov eax, &badJumpPtr
 	EMIT_ALIGN_ERROR_STACK();
 	EmitString( "FF 10" );		// call [eax]
@@ -3497,6 +3510,7 @@ __compile:
 
 #if idx64
 
+	EmitBranchTarget();
 	emit_push( R_EBP );				// push rbp
 	emit_push( R_EBX );				// push rbx
 #ifndef __nocturne__
@@ -3623,6 +3637,10 @@ __compile:
 
 		instructionOffsets[ ip++ ] = compiledOfs;
 
+		if ( ci->jused && ci->op != OP_ENTER ) {
+			EmitBranchTarget();
+		}
+
 		switch ( ci->op ) {
 
 			case OP_UNDEF:
@@ -3647,6 +3665,7 @@ __compile:
 				EmitAlign( FUNC_ALIGN );
 
 				instructionOffsets[ ip-1 ] = compiledOfs;
+				EmitBranchTarget();
 
 				proc_base = ip; // this points on next instruction after OP_ENTER
 
@@ -4384,17 +4403,10 @@ __compile:
 		// error functions
 		// ***************
 
-#ifdef __nocturne__
-		// instructionPointers の使われない項目はこの関数を指す（rsp が 16 の倍数でない所の call が届く）ので、検査の設定によらず出す
-		if ( 1 ) {
-#else
-		if ( vm_rtChecks->integer & VM_RTCHECK_JUMP ) {
-#endif
-			// bad jump
-			EmitAlign( FUNC_ALIGN );
-			funcOffset[FUNC_BADJ] = compiledOfs;
-			EmitBADJFunc( vm );
-		}
+		// bad jump, the unused instructionPointers lead there too
+		EmitAlign( FUNC_ALIGN );
+		funcOffset[FUNC_BADJ] = compiledOfs;
+		EmitBADJFunc( vm );
 
 		if ( vm_rtChecks->integer & VM_RTCHECK_JUMP ) {
 			// error jump
@@ -4447,28 +4459,28 @@ __compile:
 
 	if ( code == NULL ) {
 #ifdef USE_LITERAL_POOL
-		code = (byte*)VM_Alloc_Compiled( vm, PAD( compiledOfs, 8 ) + PAD( numLiterals * 4, 8 ), n );
+		code = (byte*)VM_Alloc_Compiled( vm, PAD( compiledOfs, 8 ), PAD( numLiterals * 4, 8 ) + n );
 		if ( code == NULL ) {
 			return qfalse;
 		}
-		instructionPointers = (intptr_t*)(byte*)(code + PAD( compiledOfs, 8 ) + PAD( numLiterals * 4, 8 ));
+		instructionPointers = (intptr_t*)(byte*)(code + dataOfs + PAD( numLiterals * 4, 8 ));
 		if ( numLiterals != 0 ) {
-			uint32_t* litPtr = (uint32_t*)(code + PAD( compiledOfs, 8 ));
+			uint32_t* litPtr = (uint32_t*)(code + dataOfs);
 			for ( i = 0; i < numLiterals; i++ ) {
 				litPtr[i] = litList[i].value;
 			}
 		}
 #if idx64
-		litBase = PAD( compiledOfs, 8 ); // RIP-relative
+		litBase = dataOfs; // RIP-relative
 #else
-		litBase = (intptr_t)(code + PAD( compiledOfs, 8 )) + codeDelta; // absolute
+		litBase = (intptr_t)(code + dataOfs) + codeDelta; // absolute
 #endif
 #else // !USE_LITERAL_POOL
 		code = (byte*)VM_Alloc_Compiled( vm, PAD( compiledOfs, 8 ), n );
 		if ( code == NULL ) {
 			return qfalse;
 		}
-		instructionPointers = (intptr_t*)(byte*)(code + PAD( compiledOfs, 8 ));
+		instructionPointers = (intptr_t*)(byte*)(code + dataOfs);
 #endif
 		//vm->instructionPointers = instructionPointers; // for debug purposes?
 		pass = NUM_PASSES-1; // repeat last pass
@@ -4482,11 +4494,7 @@ __compile:
 	// offset all the instruction pointers for the new location
 	for ( i = 0; i < header->instructionCount; i++ ) {
 		if ( !inst[i].jused ) {
-#ifdef __nocturne__
 			instructionPointers[ i ] = (intptr_t)vm->codeBase.ptr + funcOffset[ FUNC_BADJ ];
-#else
-			instructionPointers[ i ] = (intptr_t)badJumpPtr;
-#endif
 			continue;
 		}
 		instructionPointers[ i ] = (intptr_t)vm->codeBase.ptr + instructionOffsets[ i ];
@@ -4495,17 +4503,12 @@ __compile:
 	VM_FreeBuffers();
 
 #ifdef __nocturne__
-	// 書ける記憶 code に生成した全体（コード、literal、instructionPointers）を、カーネルが領域の新しい頁へコピーする。
 	{
-		const struct n_code_segment text = { .offset = 0, .bytes = vm->codeSize, .content = (size_t)code,
-			.content_bytes = vm->codeSize, .kind = N_CODE_KIND_TEXT };
-		const struct n_code_tables tables = { .bytes = sizeof( tables ) };	// 落ちた時の表も巻き戻しの表も持たない
-		n_result installed = n_code_install( (n_code){ vm->codeRegion }, &text, 1, &tables );
-		free( code );
-		code = NULL;
+		const n_result installed = VM_Install_Compiled( vm );
+
 		if ( installed < 0 ) {
 			VM_Destroy_Compiled( vm );
-			Com_Printf( S_COLOR_WARNING "VM_CompileX86: n_code_install failed\n" );
+			Com_Printf( S_COLOR_WARNING "VM_CompileX86: n_code_install failed, result %i\n", (int)installed );
 			return qfalse;
 		}
 	}
@@ -4539,6 +4542,48 @@ __compile:
 }
 
 
+#ifdef __nocturne__
+// コードの前に置く頭。最後の 8 byte は、codeBase.func の型の識別子（関数ポインターで呼ぶ側が、入口の直前を照らす）。
+#define CODE_HEADER 16
+
+// codeBase.func と同じ型の関数。入口の直前の識別子を写す元。
+[[nocturne::inline(never)]] static void EntryType( void )
+{
+}
+
+
+/*
+=================
+VM_Install_Compiled
+
+生成したコードを読みと実行だけの頁に、literal と instructionPointers を読みだけの頁に入れ、生成に使った記憶を返す。
+=================
+*/
+static n_result VM_Install_Compiled( vm_t *vm )
+{
+	byte *image = code - CODE_HEADER;
+	const uint64_t textBytes = dataOfs + CODE_HEADER;
+	const struct n_code_segment segments[] = {
+		{ .offset = 0, .bytes = textBytes, .content = image, .content_bytes = textBytes, .kind = N_CODE_TEXT },
+		{ .offset = textBytes, .bytes = vm->codeSize - textBytes, .content = image + textBytes,
+			.content_bytes = vm->codeSize - textBytes, .kind = N_CODE_CONSTANT },
+	};
+	const struct n_code_install install = {
+		.bytes = sizeof( install ),
+		.address = (uintptr_t)vm->codeBase.ptr - CODE_HEADER,
+		.segments = segments,
+		.segment_count = ARRAY_LEN( segments ),
+	};
+	const n_result installed = n_code_install( 0, &install );
+
+	free( image );
+	code = NULL;
+
+	return installed;
+}
+#endif
+
+
 /*
 =================
 VM_Alloc_Compiled
@@ -4549,36 +4594,42 @@ static void *VM_Alloc_Compiled( vm_t *vm, int codeLength, int tableLength )
 	void	*ptr;
 	int		length;
 
-	length = codeLength + tableLength;
 #ifdef __nocturne__
-	// 実行できる頁はコードの領域だけ（Nocturne の docs/nocturne-native-abi.md §7）。番地を先に取り、生成する間は書ける記憶に
-	// 書く：返すのはその記憶で、VM_Compile が生成し終えてから領域へ入れる。
-	{
-		n_result region = n_memory_reserve( (size_t)length, 0, N_MEMORY_ACCESS_NONE, 0 );
-		n_code handle;
-		if ( region < 0 ) {
-			Com_Error( ERR_FATAL, "VM_CompileX86: n_memory_reserve failed" );
-			return NULL;
-		}
-		if ( n_code_create( (size_t)region, (size_t)length, &handle ) < 0 ) {
-			n_memory_release( (size_t)region, (size_t)length );
-			Com_Error( ERR_FATAL, "VM_CompileX86: n_code_create failed" );
-			return NULL;
-		}
-		ptr = malloc( length );
-		if ( !ptr ) {
-			n_handle_close( (n_handle){ handle.handle } );
-			Com_Error( ERR_FATAL, "VM_CompileX86: malloc failed" );
-			return NULL;
-		}
-		vm->codeRegion = handle.handle;
-		vm->codeBase.ptr = (byte*)(size_t)region;
-		vm->codeLength = codeLength;
-		vm->codeSize = length;
-		codeDelta = (intptr_t)region - (intptr_t)ptr;
-		return ptr;
+	// 走る番地だけを予約し、生成する間に書く記憶を返す。どちらも同じ並びで、頁の境で権利を分ける。
+	const int page = n_memory_page_bytes();
+	void (*volatile entryType)( void ) = EntryType;
+	n_result reserved;
+	void *region;
+
+	dataOfs = PAD( CODE_HEADER + codeLength, page ) - CODE_HEADER;
+	length = PAD( CODE_HEADER + dataOfs + tableLength, page );
+
+	reserved = n_memory_reserve( 0, length, 0, 0, N_MEMORY_NONE, 0, &region );
+	if ( reserved < 0 ) {
+		Com_Error( ERR_FATAL, "VM_CompileX86: n_memory_reserve failed, result %i", (int)reserved );
+		return NULL;
 	}
-#elif defined( VM_X86_MMAP )
+	ptr = malloc( length );
+	if ( !ptr ) {
+		n_memory_release( 0, region, length );
+		Com_Error( ERR_FATAL, "VM_CompileX86: malloc failed" );
+		return NULL;
+	}
+
+	memset( ptr, 0xCC, CODE_HEADER + dataOfs );		// int 3
+	memset( (byte *)ptr + CODE_HEADER + dataOfs, 0, length - CODE_HEADER - dataOfs );
+	memcpy( (byte *)ptr + CODE_HEADER - sizeof( uint64_t ), (const byte *)entryType - sizeof( uint64_t ), sizeof( uint64_t ) );
+
+	codeDelta = (intptr_t)region - (intptr_t)ptr;
+	vm->codeBase.ptr = (byte*)region + CODE_HEADER;
+	vm->codeLength = codeLength;
+	vm->codeSize = length;
+
+	return (byte*)ptr + CODE_HEADER;
+#else
+	length = codeLength + tableLength;
+	dataOfs = codeLength;
+#if defined( VM_X86_MMAP )
 	ptr = mmap( NULL, length, PROT_READ|PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0 );
 	if ( ptr == MAP_FAILED ) {
 		Com_Error( ERR_FATAL, "VM_CompileX86: mmap failed" );
@@ -4604,6 +4655,7 @@ static void *VM_Alloc_Compiled( vm_t *vm, int codeLength, int tableLength )
 	vm->codeSize = length;
 
 	return vm->codeBase.ptr;
+#endif // !__nocturne__
 }
 
 
@@ -4615,7 +4667,10 @@ VM_Destroy_Compiled
 static void VM_Destroy_Compiled( vm_t* vm )
 {
 #ifdef __nocturne__
-	n_handle_close( (n_handle){ vm->codeRegion } );
+	byte *region = vm->codeBase.ptr - CODE_HEADER;
+
+	n_code_remove( 0, (uintptr_t)region, vm->codeSize );
+	n_memory_release( 0, region, vm->codeSize );
 #elif defined( VM_X86_MMAP )
 	munmap( vm->codeBase.ptr, vm->codeSize );
 #elif _WIN32
@@ -4664,7 +4719,7 @@ int32_t VM_CallCompiled( vm_t *vm, int nargs, int32_t *args )
 	// image[0] = -1; // will terminate loop on return
 
 #ifdef DEBUG_VM
-	opStack[0] = 0xDEADC0DE;
+	opStack[0] = (int32_t)0xDEADC0DE;
 #endif
 	opStack[1] = 0;
 
@@ -4677,7 +4732,7 @@ int32_t VM_CallCompiled( vm_t *vm, int nargs, int32_t *args )
 	vm->codeBase.func(); // go into generated code
 
 #ifdef DEBUG_VM
-	if ( opStack[0] != 0xDEADC0DE ) {
+	if ( opStack[0] != (int32_t)0xDEADC0DE ) {
 		Com_Error( ERR_DROP, "%s(%s): opStack corrupted in compiled code", __func__, vm->name );
 	}
 
