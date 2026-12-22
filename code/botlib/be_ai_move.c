@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -2229,7 +2230,7 @@ static void BotFuncBobStartEnd(aas_reachability_t *reach, vec3_t start, vec3_t e
 {
 	int spawnflags, modelnum;
 	vec3_t mins, maxs, mid, angles = {0, 0, 0};
-	int num0, num1;
+	int32_t num0, num1;	// sign-extended below in 32 bits
 
 	modelnum = reach->facenum & 0x0000FFFF;
 	if (!AAS_OriginOfMoverWithModelNum(modelnum, origin))

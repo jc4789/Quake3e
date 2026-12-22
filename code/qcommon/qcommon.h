@@ -30,7 +30,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cm_public.h"
 
 //Ignore __attribute__ on non-gcc/clang platforms
-#if !defined(__GNUC__) && !defined(__clang__)
+#if !defined(__GNUC__) && !defined(__clang__) && !defined(__tsuki__)
 #ifndef __attribute__
 #define __attribute__(x)
 #endif
@@ -205,7 +205,7 @@ void		NET_Shutdown( void );
 void		NET_FlushPacketQueue( int time_diff );
 void		NET_QueuePacket( netsrc_t sock, int length, const void *data, const netadr_t *to, int offset );
 void		NET_SendPacket( netsrc_t sock, int length, const void *data, const netadr_t *to );
-void		QDECL NET_OutOfBandPrint( netsrc_t net_socket, const netadr_t *adr, const char *format, ...) __attribute__ ((format (printf, 3, 4)));
+FORMAT_PRINTF(3, 4) void		QDECL NET_OutOfBandPrint( netsrc_t net_socket, const netadr_t *adr, const char *format, ...);
 void		NET_OutOfBandCompress( netsrc_t sock, const netadr_t *adr, const byte *data, int len );
 
 qboolean	NET_CompareAdr( const netadr_t *a, const netadr_t *b );
@@ -418,9 +418,9 @@ vm_t	*VM_Restart( vm_t *vm );
 intptr_t	QDECL VM_Call( vm_t *vm, int nargs, int callNum, ... );
 
 void	VM_Debug( int level );
-void	VM_CheckBounds( const vm_t *vm, unsigned int address, unsigned int length );
-void	VM_CheckBounds2( const vm_t *vm, unsigned int addr1, unsigned int addr2, unsigned int length );
-void	VM_CheckBounds3( const vm_t *vm, unsigned int address, unsigned int count, unsigned int size );
+void	VM_CheckBounds( const vm_t *vm, uint32_t address, uint32_t length );
+void	VM_CheckBounds2( const vm_t *vm, uint32_t addr1, uint32_t addr2, uint32_t length );
+void	VM_CheckBounds3( const vm_t *vm, uint32_t address, uint32_t count, uint32_t size );
 
 #if 1
 #define VM_CHECKBOUNDS VM_CheckBounds
@@ -828,7 +828,7 @@ int		FS_FTell( fileHandle_t f );
 
 void	FS_Flush( fileHandle_t f );
 
-void 	QDECL FS_Printf( fileHandle_t f, const char *fmt, ... ) __attribute__ ((format (printf, 2, 3)));
+FORMAT_PRINTF(2, 3) void 	QDECL FS_Printf( fileHandle_t f, const char *fmt, ... );
 // like fprintf
 
 int		FS_FOpenFileByMode( const char *qpath, fileHandle_t *f, fsMode_t mode );
@@ -991,8 +991,8 @@ void		Info_Print( const char *s );
 
 void		Com_BeginRedirect (char *buffer, int buffersize, void (*flush)(const char *));
 void		Com_EndRedirect( void );
-void 		QDECL Com_Printf( const char *fmt, ... ) __attribute__ ((format (printf, 1, 2)));
-void 		QDECL Com_DPrintf( const char *fmt, ... ) __attribute__ ((format (printf, 1, 2)));
+FORMAT_PRINTF(1, 2) void 		QDECL Com_Printf( const char *fmt, ... );
+FORMAT_PRINTF(1, 2) void 		QDECL Com_DPrintf( const char *fmt, ... );
 void 		Com_Quit_f( void );
 void		Com_GameRestart( int checksumFeed, qboolean clientRestart );
 
@@ -1009,7 +1009,7 @@ char		*Com_MD5Buf( const char *data, int length, const char *data2, int length2 
 
 // stateless challenge functions
 void		Com_MD5Init( void );
-int			Com_MD5Addr( const netadr_t *addr, int timestamp );
+int			Com_MD5Addr( const netadr_t *addr, int32_t timestamp );
 
 qboolean	Com_CDKeyValidate( const char *key, const char *checksum );
 qboolean	Com_EarlyParseCmdLine( char *commandLine, char *con_title, int title_size, int *vid_xpos, int *vid_ypos );
@@ -1306,8 +1306,8 @@ void	Sys_SendKeyEvents( void );
 void	Sys_Sleep( int msec );
 char	*Sys_ConsoleInput( void );
 
-void	NORETURN FORMAT_PRINTF(1, 2) QDECL Sys_Error( const char *error, ... );
-void	NORETURN Sys_Quit( void );
+NORETURN FORMAT_PRINTF(1, 2) void	QDECL Sys_Error( const char *error, ... );
+NORETURN void	Sys_Quit( void );
 char	*Sys_GetClipboardData( void );	// note that this isn't journaled...
 #ifndef __nocturne__
 void	Sys_SetClipboardBitmap( const byte *bitmap, int length );
@@ -1316,7 +1316,7 @@ void	Sys_SetClipboardBitmap( const byte *bitmap, int length );
 void	Sys_Print( const char *msg );
 
 // dedicated console status, win32-only at the moment
-void	QDECL Sys_SetStatus( const char *format, ...) __attribute__ ((format (printf, 1, 2)));
+FORMAT_PRINTF(1, 2) void	QDECL Sys_SetStatus( const char *format, ...);
 
 #ifdef USE_AFFINITY_MASK
 uint64_t Sys_GetAffinityMask( void );

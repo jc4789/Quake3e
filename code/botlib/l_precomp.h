@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -150,9 +151,9 @@ source_t *LoadSourceFile(const char *filename);
 //free the given source
 void FreeSource(source_t *source);
 //print a source error
-void QDECL SourceError(source_t *source, const char *fmt, ...) __attribute__ ((format (printf, 2, 3)));
+FORMAT_PRINTF(2, 3) void QDECL SourceError(source_t *source, const char *fmt, ...);
 //print a source warning
-void QDECL SourceWarning(source_t *source, const char *fmt, ...)  __attribute__ ((format (printf, 2, 3)));
+FORMAT_PRINTF(2, 3) void QDECL SourceWarning(source_t *source, const char *fmt, ...);
 
 #ifdef BSPC
 // some of BSPC source does include game/q_shared.h and some does not

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -240,6 +241,6 @@ void FreeScript(script_t *script);
 //set the base folder to load files from
 void PS_SetBaseFolder(const char *path);
 //print a script error with filename and line number
-void QDECL ScriptError(script_t *script, const char *fmt, ...) __attribute__ ((format (printf, 2, 3)));
+FORMAT_PRINTF(2, 3) void QDECL ScriptError(script_t *script, const char *fmt, ...);
 
 

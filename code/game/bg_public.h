@@ -1,7 +1,6 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
-Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -349,7 +348,7 @@ typedef enum {
 #define	EVENT_VALID_MSEC	300
 
 typedef enum {
-	EV_NO_EVENT,	// not EV_NONE: that is a name of Nocturne's window events
+	EV_NONE,
 
 	EV_FOOTSTEP,
 	EV_FOOTSTEP_METAL,

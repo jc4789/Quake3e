@@ -180,8 +180,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #undef DLL_EXT
 #define DLL_EXT ".NLIB"
 
-// int と列挙は 64 bit（Nocturne の docs/nocturne-native-abi.md の §0）。QVM の記憶、ファイルの形式、ネットワークの形が
-// 32 bit と決めている列挙は、この幅を明かに持つ。
+// int と列挙は 64 bit。QVM の記憶、ファイルの形式、ネットワークの形が 32 bit と決めている列挙は、この幅を明かに持つ。
 #define Q_ENUM_32 : int32_t
 
 #endif // __nocturne__

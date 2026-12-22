@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -921,14 +922,14 @@ void AAS_CreateAllRoutingCache(void)
 //structures that store routing cache
 typedef struct routecacheheader_s
 {
-	int ident;
-	int version;
-	int numareas;
-	int numclusters;
-	int areacrc;
-	int clustercrc;
-	int numportalcache;
-	int numareacache;
+	int32_t ident;
+	int32_t version;
+	int32_t numareas;
+	int32_t numclusters;
+	int32_t areacrc;
+	int32_t clustercrc;
+	int32_t numportalcache;
+	int32_t numareacache;
 } routecacheheader_t;
 
 #define RCID						(('C'<<24)+('R'<<16)+('E'<<8)+'M')

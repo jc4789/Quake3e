@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -34,10 +35,10 @@ void Log_Open( const char *filename );
 //close log file if present
 void Log_Shutdown(void);
 //write to the current opened log file
-void QDECL Log_Write(char *fmt, ...) __attribute__ ((format (printf, 1, 2)));
+FORMAT_PRINTF(1, 2) void QDECL Log_Write(char *fmt, ...);
 #if 0
 //write to the current opened log file with a time stamp
-void QDECL Log_WriteTimeStamped(char *fmt, ...) __attribute__ ((format (printf, 1, 2)));
+FORMAT_PRINTF(1, 2) void QDECL Log_WriteTimeStamped(char *fmt, ...);
 #endif
 //returns a pointer to the log file
 FILE *Log_FilePointer(void);

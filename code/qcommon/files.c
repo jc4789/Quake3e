@@ -2401,7 +2401,9 @@ static int fs_paksReleased;	// unreferenced paks since last FS restart
 static qboolean fs_cacheLoaded = qfalse;
 static qboolean fs_cacheSynced = qtrue;
 
+#ifndef __tsuki__
 #pragma pack( push, 1 )
+#endif
 
 // platform-specific 4-byte signature:
 // 0: [version] anything following depends from it
@@ -2420,24 +2422,26 @@ static const byte cache_header[ 4 ] = {
 	( ( sizeof( fileOffset_t ) - 1 ) << 4 ) | ( sizeof( fileTime_t ) - 1 )
 };
 
-typedef struct pk3cacheHeader_s {
-	int pakNameLen;		// full path
-	int namesLen;
-	int numFiles;
-	int numHeaderLongs; // including first uninitialized
-	int contentLen;
+typedef struct Q_PACKED pk3cacheHeader_s {
+	int32_t pakNameLen;		// full path
+	int32_t namesLen;
+	int32_t numFiles;
+	int32_t numHeaderLongs; // including first uninitialized
+	int32_t contentLen;
 	fileTime_t ctime;	// creation/status change time
 	fileTime_t mtime;	// modification time
 	fileOffset_t size;	// zip file size
 } pk3cacheHeader_t;
 
-typedef struct pk3cacheFileItem_s {
+typedef struct Q_PACKED pk3cacheFileItem_s {
 	unsigned long name; // offset in namebuffer
 	unsigned long size;
 	unsigned long pos;	// info position in pk3 file
 } pk3cacheFileItem_t;
 
+#ifndef __tsuki__
 #pragma pack( pop )
+#endif
 
 #endif // USE_PK3_CACHE_FILE
 
@@ -3277,7 +3281,7 @@ int FS_GetZipChecksum( const char *zipfile )
 	pak = FS_LoadZipFile( zipfile );
 	
 	if ( !pak )
-		return 0xFFFFFFFF;
+		return -1;
 	
 	checksum = pak->checksum;
 #ifndef USE_PK3_CACHE
@@ -4475,7 +4479,7 @@ qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
           char st[MAX_ZPATH];
           // We already have one called this, we need to download it to another name
           // Make something up with the checksum in it
-          Com_sprintf( st, sizeof( st ), "%s.%08x.pk3", fs_serverReferencedPakNames[i], fs_serverReferencedPaks[i] );
+          Com_sprintf( st, sizeof( st ), "%s.%08x.pk3", fs_serverReferencedPakNames[i], (uint32_t)fs_serverReferencedPaks[i] );
           Q_strcat( neededpaks, len, st );
         } else
         {
@@ -4998,7 +5002,7 @@ static void FS_CheckIdPaks( void )
 						"is not correct. Please re-copy pak0.pk3 from your\n"
 						"legitimate Q3 CDROM.\n"
 						"**************************************************\n\n\n",
-						path->pack->checksum );
+						(uint32_t)path->pack->checksum );
 				}
 				else
 				{
@@ -5008,7 +5012,7 @@ static void FS_CheckIdPaks( void )
 						"is not correct. Please re-install Quake 3 Arena \n"
 						"Point Release v1.32 pk3 files\n"
 						"**************************************************\n\n\n",
-						pakBasename[3]-'0', path->pack->checksum );
+						pakBasename[3]-'0', (uint32_t)path->pack->checksum );
 				}
 				Com_Error(ERR_FATAL, "\n* You need to install correct Quake III Arena files in order to play *");
 			}

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -123,7 +124,7 @@ static void CMod_LoadSubmodels( const lump_t *l ) {
 	cmodel_t	*out;
 	int			i, j, count;
 	int			*indexes;
-	unsigned	firstBrush, numBrushes, firstSurface, numSurfaces;
+	uint32_t	firstBrush, numBrushes, firstSurface, numSurfaces;
 
 	in = (void *)(cmod_base + l->fileofs);
 	if (l->filelen % sizeof(*in))
@@ -259,7 +260,7 @@ static void CMod_LoadBrushes( const lump_t *l ) {
 	dbrush_t	*in;
 	cbrush_t	*out;
 	int			i, count;
-	unsigned	firstSide, numSides;
+	uint32_t	firstSide, numSides;
 
 	in = (void *)(cmod_base + l->fileofs);
 	if ( l->filelen % sizeof(*in) )
@@ -304,7 +305,7 @@ static void CMod_LoadLeafs( const lump_t *l )
 	cLeaf_t		*out;
 	dleaf_t 	*in;
 	int			count;
-	unsigned	firstLeafBrush, numLeafBrushes, firstLeafSurface, numLeafSurfaces;
+	uint32_t	firstLeafBrush, numLeafBrushes, firstLeafSurface, numLeafSurfaces;
 
 	in = (void *)(cmod_base + l->fileofs);
 	if ( l->filelen % sizeof(*in) )
@@ -321,7 +322,7 @@ static void CMod_LoadLeafs( const lump_t *l )
 	for ( i = 0; i < count; i++, in++, out++ )
 	{
 		out->cluster = LittleLong( in->cluster );
-		if ( out->cluster + 1U > INT_MAX - 63U )
+		if ( out->cluster + 1U > INT32_MAX - 63U )
 			Com_Error( ERR_DROP, "%s: bad cluster", __func__ );
 
 		out->area = LittleLong( in->area );
@@ -422,7 +423,7 @@ static void CMod_LoadLeafBrushes( const lump_t *l )
 	out = cm.leafbrushes;
 
 	for ( i = 0; i < count; i++, in++, out++ ) {
-		unsigned j = LittleLong( *in );
+		uint32_t j = LittleLong( *in );
 		if ( j >= cm.numBrushes )
 			Com_Error( ERR_DROP, "%s: bad brush", __func__ );
 		*out = j;
@@ -454,7 +455,7 @@ static void CMod_LoadLeafSurfaces( const lump_t *l )
 	out = cm.leafsurfaces;
 
 	for ( i = 0; i < count; i++, in++, out++ ) {
-		unsigned j = LittleLong( *in );
+		uint32_t j = LittleLong( *in );
 		if ( j >= cm.numSurfaces ) {
 			if ( j == 0xFFFFFFFF )
 				j = 0; // fix for ut43_azurea_b1 map
@@ -524,7 +525,7 @@ CMod_LoadVisibility
 =================
 */
 static void CMod_LoadVisibility( const lump_t *l ) {
-	unsigned numClusters, clusterBytes, len;
+	uint32_t numClusters, clusterBytes, len;
 	byte	*buf;
 
 	len = PAD( cm.numClusters, 64 ) >> 3;
@@ -576,10 +577,10 @@ static void CMod_LoadPatches( const lump_t *surfs, const lump_t *verts ) {
 	dsurface_t	*in;
 	int			count;
 	int			i, j;
-	unsigned	firstVert, numVerts, totalVerts;
+	uint32_t	firstVert, numVerts, totalVerts;
 	cPatch_t	*patch;
 	vec3_t		points[MAX_PATCH_VERTS];
-	unsigned	width, height;
+	uint32_t	width, height;
 	unsigned	shaderNum;
 
 	in = (void *)(cmod_base + surfs->fileofs);

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -175,7 +176,7 @@ static void AAS_SwapAASData(void)
 } //end of the function AAS_SwapAASData
 
 #define CHECK_RANGE(first, count, limit) \
-	((uint64_t)(unsigned)(first) + (unsigned)(count) > (limit))
+	((uint64_t)(uint32_t)(first) + (uint32_t)(count) > (limit))
 
 #define UABS(c)	(((c) & 0x80000000) ? (unsigned)-(c) : (unsigned)(c))
 

@@ -5,6 +5,7 @@
 	authentication protocol
 
 	Copyright (C) 1997-1998  Andrew Tridgell
+	Copyright (C) Nocturne contributors.
 
 	This program is free software; you can redistribute it and/or
 	modify it under the terms of the GNU General Public License
@@ -46,7 +47,7 @@ static struct mdfour *m;
 #define F(X,Y,Z) (((X)&(Y)) | ((~(X))&(Z)))
 #define G(X,Y,Z) (((X)&(Y)) | ((X)&(Z)) | ((Y)&(Z)))
 #define H(X,Y,Z) ((X)^(Y)^(Z))
-#define lshift(x,s) (((x)<<(s)) | ((x)>>(32-(s))))
+#define lshift(x,s) (((uint32_t)(x)<<(s)) | ((uint32_t)(x)>>(32-(s))))
 
 #define ROUND1(a,b,c,d,k,s) a = lshift(a + F(b,c,d) + X[k], s)
 #define ROUND2(a,b,c,d,k,s) a = lshift(a + G(b,c,d) + X[k] + 0x5A827999,s)

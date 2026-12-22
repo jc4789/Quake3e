@@ -3,6 +3,7 @@
  * The algorithm is due to Ron Rivest.  This code was
  * written by Colin Plumb in 1993, no copyright is claimed.
  * This code is in the public domain; do with it what you wish.
+ * Changes for Nocturne: Copyright (C) Nocturne contributors.
  *
  * Equivalent code is available from RSA Data Security, Inc.
  * This code has been tested against that, and is equivalent,
@@ -376,13 +377,13 @@ void Com_MD5Init( void )
 }
 
 
-int Com_MD5Addr( const netadr_t *addr, int timestamp )
+int Com_MD5Addr( const netadr_t *addr, int32_t timestamp )
 {
 	struct MD5Context ctx_in;
 	struct MD5Context ctx_out;
 	union {
 		byte b[MD5_DIGEST_SIZE];
-		int i[MD5_DIGEST_SIZE/sizeof(int)];
+		int32_t i[MD5_DIGEST_SIZE/sizeof(int32_t)];
 	} digest;
 
 	MD5Copy( &ctx_in, &hmac_ctx_in );

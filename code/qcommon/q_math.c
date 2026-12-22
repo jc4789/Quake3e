@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -198,7 +199,7 @@ vec3_t	bytedirs[NUMVERTEXNORMALS] =
 //==============================================================
 
 int		Q_rand( int *seed ) {
-	*seed = (69069 * *seed + 1);
+	*seed = (int32_t)( 69069 * (uint32_t)*seed + 1 );	// wraps at 32 bits
 	return *seed;
 }
 
@@ -277,7 +278,7 @@ void ByteToDir( int b, vec3_t dir ) {
 
 
 unsigned ColorBytes3 (float r, float g, float b) {
-	unsigned	i;
+	uint32_t	i;
 
 	( (byte *)&i )[0] = r * 255;
 	( (byte *)&i )[1] = g * 255;
@@ -287,7 +288,7 @@ unsigned ColorBytes3 (float r, float g, float b) {
 }
 
 unsigned ColorBytes4 (float r, float g, float b, float a) {
-	unsigned	i;
+	uint32_t	i;
 
 	( (byte *)&i )[0] = r * 255;
 	( (byte *)&i )[1] = g * 255;

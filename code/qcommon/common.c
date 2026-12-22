@@ -178,7 +178,7 @@ to the appropriate place.
 A raw string should NEVER be passed as fmt, because of "%f" type crashers.
 =============
 */
-void FORMAT_PRINTF(1, 2) QDECL Com_Printf( const char *fmt, ... ) {
+FORMAT_PRINTF(1, 2) void QDECL Com_Printf( const char *fmt, ... ) {
 	static qboolean opening_qconsole = qfalse;
 	va_list		argptr;
 	char		msg[MAXPRINTMSG];
@@ -266,7 +266,7 @@ Com_DPrintf
 A Com_Printf that only shows up if the "developer" cvar is set
 ================
 */
-void FORMAT_PRINTF(1, 2) QDECL Com_DPrintf( const char *fmt, ... ) {
+FORMAT_PRINTF(1, 2) void QDECL Com_DPrintf( const char *fmt, ... ) {
 	va_list		argptr;
 	char		msg[MAXPRINTMSG];
 
@@ -290,7 +290,7 @@ Both client and server can use this, and it will
 do the appropriate things.
 =============
 */
-void NORETURN FORMAT_PRINTF(2, 3) QDECL Com_Error( errorParm_t code, const char *fmt, ... ) {
+NORETURN FORMAT_PRINTF(2, 3) void QDECL Com_Error( errorParm_t code, const char *fmt, ... ) {
 	va_list		argptr;
 	static int	lastErrorTime;
 	static int	errorCount;
@@ -1435,8 +1435,8 @@ void *Z_TagMalloc( size_t size, memtag_t tag ) {
 	memzone_t	*zone;
 	size_t		extra;
 
-	if ( size > INT_MAX ) {
-		Com_Error( ERR_FATAL, "Z_TagMalloc: %"PRIz"u > INT_MAX", size );
+	if ( size > INT32_MAX ) {
+		Com_Error( ERR_FATAL, "Z_TagMalloc: %"PRIz"u > INT32_MAX", size );
 	}
 
 	if ( tag == TAG_FREE ) {
@@ -1993,7 +1993,7 @@ unsigned int Com_TouchMemory( void ) {
 	const memzone_t *zone;
 	int		start, end;
 	int		i, j;
-	unsigned int sum;
+	uint32_t sum;
 
 	Z_CheckHeap();
 
@@ -2003,13 +2003,13 @@ unsigned int Com_TouchMemory( void ) {
 
 	j = hunk_low.permanent >> 2;
 	for ( i = 0 ; i < j ; i+= 1024 ) {			// only need to touch each page
-		sum += ((unsigned int *)s_hunkData)[i];
+		sum += ((uint32_t *)s_hunkData)[i];
 	}
 
 	i = ( s_hunkTotal - hunk_high.permanent ) >> 2;
 	j = hunk_high.permanent >> 2;
 	for (  ; i < j ; i += 1024 ) {			// only need to touch each page
-		sum += ((unsigned int *)s_hunkData)[i];
+		sum += ((uint32_t *)s_hunkData)[i];
 	}
 
 	zone = mainzone;
@@ -2017,7 +2017,7 @@ unsigned int Com_TouchMemory( void ) {
 		if ( block->tag != TAG_FREE ) {
 			j = block->size >> 2;
 			for ( i = 0 ; i < j ; i += 1024 ) {				// only need to touch each page
-				sum += ((unsigned int *)block)[i];
+				sum += ((uint32_t *)block)[i];
 			}
 		}
 		if ( block->next == &zone->blocklist ) {
@@ -2066,7 +2066,7 @@ static void Com_InitZoneMemory( void ) {
 
 	// allocate the random block zone
 	cv = Cvar_Get( "com_zoneMegs", XSTRING( DEF_COMZONEMEGS ), CVAR_LATCH | CVAR_ARCHIVE );
-	Cvar_CheckRange( cv, "1", va("%d", INT_MAX / (1024*1024)), CV_INTEGER );
+	Cvar_CheckRange( cv, "1", va("%d", INT32_MAX / (1024*1024)), CV_INTEGER );
 	Cvar_SetDescription( cv, "Initial amount of memory (RAM) allocated for the main block zone (in MB)." );
 
 #ifndef USE_MULTI_SEGMENT
@@ -2184,7 +2184,7 @@ static void Com_InitHunkMemory( void ) {
 
 	// allocate the stack based hunk allocator
 	cv = Cvar_Get( "com_hunkMegs", XSTRING( DEF_COMHUNKMEGS ), CVAR_LATCH | CVAR_ARCHIVE );
-	Cvar_CheckRange( cv, XSTRING( MIN_COMHUNKMEGS ), va("%d", (INT_MAX-63) / (1024*1024)), CV_INTEGER );
+	Cvar_CheckRange( cv, XSTRING( MIN_COMHUNKMEGS ), va("%d", (INT32_MAX-63) / (1024*1024)), CV_INTEGER );
 	Cvar_SetDescription( cv, "The size of the hunk memory segment." );
 
 	s_hunkTotal = cv->integer * 1024 * 1024;
@@ -2383,8 +2383,8 @@ void *Hunk_Alloc( size_t size, ha_pref preference ) {
 		Com_Error( ERR_FATAL, "Hunk_Alloc: Hunk memory system not initialized" );
 	}
 
-	if ( size > INT_MAX ) {
-		Com_Error( ERR_FATAL, "Hunk_Alloc: %"PRIz"u > INT_MAX", size );
+	if ( size > INT32_MAX ) {
+		Com_Error( ERR_FATAL, "Hunk_Alloc: %"PRIz"u > INT32_MAX", size );
 	}
 
 	switch ( preference ) {
@@ -2473,8 +2473,8 @@ void *Hunk_AllocateTempMemory( size_t size ) {
 		return Z_Malloc(size);
 	}
 
-	if ( size > INT_MAX ) {
-		Com_Error( ERR_FATAL, "Hunk_AllocateTempMemory: %"PRIz"u > INT_MAX", size );
+	if ( size > INT32_MAX ) {
+		Com_Error( ERR_FATAL, "Hunk_AllocateTempMemory: %"PRIz"u > INT32_MAX", size );
 	}
 
 	size = PAD(size, sizeof(intptr_t)) + sizeof( hunkHeader_t );
@@ -2798,9 +2798,7 @@ Com_GetSystemEvent
 static sysEvent_t Com_GetSystemEvent( void )
 {
 	sysEvent_t  ev;
-#ifndef __nocturne__
 	const char	*s;
-#endif
 	int			evTime;
 
 	// return if we have data
@@ -2811,7 +2809,6 @@ static sysEvent_t Com_GetSystemEvent( void )
 
 	evTime = Sys_Milliseconds();
 
-#ifndef __nocturne__
 	// check for console commands
 	s = Sys_ConsoleInput();
 	if ( s )
@@ -2824,7 +2821,6 @@ static sysEvent_t Com_GetSystemEvent( void )
 		strcpy( b, s );
 		Sys_QueEvent( evTime, SE_CONSOLE, 0, 0, len, b );
 	}
-#endif
 
 	// return if we have data
 	if ( eventHead - eventTail > 0 )
@@ -3080,7 +3076,7 @@ Just throw a fatal error to
 test error shutdown procedures
 =============
 */
-static void __attribute__((__noreturn__)) Com_Error_f (void) {
+NORETURN static void Com_Error_f (void) {
 	if ( Cmd_Argc() > 1 ) {
 		Com_Error( ERR_DROP, "Testing drop error" );
 	} else {
@@ -3458,9 +3454,18 @@ void CPUID_EX( int func, int param, unsigned int *regs )
 #endif // !idx64
 #endif // USE_AFFINITY_MASK
 
-#else // clang/gcc/mingw
+#elif defined( __tsuki__ )
 
 static void CPUID( int func, uint32_t *regs )
+{
+	regs[0] = func;
+	regs[2] = 0;
+	asm( "cpuid", inout(eax) regs[0], out(ebx) regs[1], inout(ecx) regs[2], out(edx) regs[3] );
+}
+
+#else // clang/gcc/mingw
+
+static void CPUID( int func, unsigned int *regs )
 {
 	__asm__ __volatile__( "cpuid" :
 		"=a"(regs[0]),
@@ -3471,7 +3476,7 @@ static void CPUID( int func, uint32_t *regs )
 }
 
 #ifdef USE_AFFINITY_MASK
-static void CPUID_EX( int func, int param, uint32_t *regs )
+static void CPUID_EX( int func, int param, unsigned int *regs )
 {
 	__asm__ __volatile__( "cpuid" :
 		"=a"(regs[0]),

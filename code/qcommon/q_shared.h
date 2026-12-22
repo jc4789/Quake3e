@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -82,7 +83,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #endif
 
 //Ignore __attribute__ on non-gcc/clang platforms
-#if !defined(__GNUC__) && !defined(__clang__)
+#if !defined(__GNUC__) && !defined(__clang__) && !defined(__tsuki__)
 #ifndef __attribute__
 #define __attribute__(x)
 #endif
@@ -90,6 +91,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #ifdef __GNUC__
 #define UNUSED_VAR __attribute__((unused))
+#elif defined(__tsuki__)
+#define UNUSED_VAR [[maybe_unused]]
 #else
 #define UNUSED_VAR
 #endif
@@ -100,6 +103,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define Q_EXPORT __global
 #elif ((__GNUC__ >= 3) && (!__EMX__) && (!sun))
 #define Q_EXPORT __attribute__((visibility("default")))
+#elif defined(__tsuki__)
+#define Q_EXPORT [[nocturne::export]]
 #else
 #define Q_EXPORT
 #endif
@@ -111,6 +116,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define NORETURN __declspec(noreturn)
 // __declspec doesn't work on function pointers
 #define NORETURN_PTR /* nothing */
+#elif defined(__tsuki__)
+#define NORETURN [[noreturn]]
+// [[noreturn]] は関数の宣言にだけ付く
+#define NORETURN_PTR /* nothing */
 #else
 #define NORETURN /* nothing */
 #define NORETURN_PTR /* nothing */
@@ -118,6 +127,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #if defined(__GNUC__) || defined(__clang__)
 #define FORMAT_PRINTF(x, y) __attribute__((format (printf, x, y)))
+#elif defined(__tsuki__)
+#define FORMAT_PRINTF(x, y) [[nocturne::format("printf", x, y)]]
 #else
 #define FORMAT_PRINTF(x, y) /* nothing */
 #endif
@@ -244,8 +255,17 @@ typedef int32_t	clipHandle_t;
 
 #ifdef __GNUC__
 #define QALIGN(x) __attribute__((aligned(x)))
+#elif defined(__tsuki__)
+#define QALIGN(x) alignas(x)
 #else
 #define QALIGN(x)
+#endif
+
+// メンバーを詰める構造体の定義に付ける。#pragma pack を持つコンパイラーでは、pragma が詰める
+#ifdef __tsuki__
+#define Q_PACKED [[nocturne::packed]]
+#else
+#define Q_PACKED
 #endif
 
 #ifndef NULL
@@ -742,8 +762,8 @@ int		COM_GetCurrentParseLine( void );
 const char	*COM_Parse( const char **data_p );
 const char	*COM_ParseExt( const char **data_p, qboolean allowLineBreak );
 int		COM_Compress( char *data_p );
-void	COM_ParseError( const char *format, ... ) __attribute__ ((format (printf, 1, 2)));
-void	COM_ParseWarning( const char *format, ... ) __attribute__ ((format (printf, 1, 2)));
+FORMAT_PRINTF(1, 2) void	COM_ParseError( const char *format, ... );
+FORMAT_PRINTF(1, 2) void	COM_ParseWarning( const char *format, ... );
 //int		COM_ParseInfos( const char *buf, int max, char infos[][MAX_INFO_STRING] );
 
 char	*COM_ParseComplex( const char **data_p, qboolean allowLineBreak );
@@ -798,7 +818,7 @@ void Parse1DMatrix( const char **buf_p, int x, float *m);
 void Parse2DMatrix( const char **buf_p, int y, int x, float *m);
 void Parse3DMatrix( const char **buf_p, int z, int y, int x, float *m);
 
-int QDECL Com_sprintf( char *dest, int size, const char *fmt, ... ) __attribute__ ((format (printf, 3, 4)));
+FORMAT_PRINTF(3, 4) int QDECL Com_sprintf( char *dest, int size, const char *fmt, ... );
 
 const char *Com_SkipTokens( const char *s, int numTokens, const char *sep );
 const char *Com_SkipCharset( const char *s, const char *sep );
@@ -888,7 +908,7 @@ float	LittleFloat (const float *l);
 
 void	Swap_Init (void);
 */
-const char *QDECL va( const char *format, ... ) __attribute__ ((format( printf, 1, 2 )));
+FORMAT_PRINTF(1, 2) const char *QDECL va( const char *format, ... );
 
 #define TRUNCATE_LENGTH	64
 void Com_TruncateLongString( char *buffer, const char *s );
@@ -909,8 +929,8 @@ const char *Info_NextPair( const char *s, char *key, char *value );
 int Info_RemoveKey( char *s, const char *key );
 
 // this is only here so the functions in q_shared.c and bg_*.c can link
-void NORETURN FORMAT_PRINTF(2, 3) QDECL Com_Error( errorParm_t level, const char *fmt, ... );
-void FORMAT_PRINTF(1, 2) QDECL Com_Printf( const char *msg, ... );
+NORETURN FORMAT_PRINTF(2, 3) void QDECL Com_Error( errorParm_t level, const char *fmt, ... );
+FORMAT_PRINTF(1, 2) void QDECL Com_Printf( const char *msg, ... );
 
 
 /*
