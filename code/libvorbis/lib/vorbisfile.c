@@ -13,6 +13,7 @@
  function: stdio-based convenience library for opening/seeking/decoding
 
  ********************************************************************/
+/* Changes for Nocturne: Copyright (C) Nocturne contributors. */
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -870,11 +871,25 @@ static int _fetch_and_process_packet(OggVorbis_File *vf,
   }
 }
 
+/* stdio behind the callback types: a callback is called through its own
+   type, so a cast of the stdio function itself would not do */
+static size_t _fread_wrap(void *ptr,size_t size,size_t nmemb,void *f){
+  return fread(ptr,size,nmemb,(FILE *)f);
+}
+
 /* if, eg, 64 bit stdio is configured by default, this will build with
    fseek64 */
-static int _fseek64_wrap(FILE *f,ogg_int64_t off,int whence){
+static int _fseek64_wrap(void *f,ogg_int64_t off,int whence){
   if(f==NULL)return(-1);
-  return fseek(f,off,whence);
+  return fseek((FILE *)f,off,whence);
+}
+
+static int _fclose_wrap(void *f){
+  return fclose((FILE *)f);
+}
+
+static long _ftell_wrap(void *f){
+  return ftell((FILE *)f);
 }
 
 static int _ov_open1(void *f,OggVorbis_File *vf,const char *initial,
@@ -1001,10 +1016,10 @@ int ov_open_callbacks(void *f,OggVorbis_File *vf,
 
 int ov_open(FILE *f,OggVorbis_File *vf,const char *initial,long ibytes){
   ov_callbacks callbacks = {
-    (size_t (*)(void *, size_t, size_t, void *))  fread,
-    (int (*)(void *, ogg_int64_t, int))              _fseek64_wrap,
-    (int (*)(void *))                             fclose,
-    (long (*)(void *))                            ftell
+    _fread_wrap,
+    _fseek64_wrap,
+    _fclose_wrap,
+    _ftell_wrap
   };
 
   return ov_open_callbacks((void *)f, vf, initial, ibytes, callbacks);
@@ -1071,10 +1086,10 @@ int ov_test_callbacks(void *f,OggVorbis_File *vf,
 
 int ov_test(FILE *f,OggVorbis_File *vf,const char *initial,long ibytes){
   ov_callbacks callbacks = {
-    (size_t (*)(void *, size_t, size_t, void *))  fread,
-    (int (*)(void *, ogg_int64_t, int))              _fseek64_wrap,
-    (int (*)(void *))                             fclose,
-    (long (*)(void *))                            ftell
+    _fread_wrap,
+    _fseek64_wrap,
+    _fclose_wrap,
+    _ftell_wrap
   };
 
   return ov_test_callbacks((void *)f, vf, initial, ibytes, callbacks);

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -112,7 +113,7 @@ static void CL_Netchan_Decode( msg_t *msg ) {
 	string = (byte *) clc.reliableCommands[ reliableAcknowledge & (MAX_RELIABLE_COMMANDS-1) ];
 	index = 0;
 	// xor the client challenge with the netchan sequence number (need something that changes every message)
-	key = clc.challenge ^ LittleLong( *(unsigned *)msg->data );
+	key = clc.challenge ^ LittleLong( *(uint32_t *)msg->data );
 	for (i = msg->readcount + CL_DECODE_START; i < msg->cursize; i++) {
 		// modify the key with the last sent and with this message acknowledged client command
 		if (!string[index])

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -427,8 +428,10 @@ static void blit2_32( byte *src, byte *dst, int spl  )
 *
 ******************************************************************************/
 
-static void blitVQQuad32fs( byte **status, unsigned char *data )
+static void blitVQQuad32fs( byte *quads, void *qdata )
 {
+byte	**status = (byte **)quads;	// list of destination blocks, NULL ends it
+byte	*data = (byte *)qdata;
 unsigned short	newd, celdata, code;
 unsigned int	index, i;
 int		spl;
@@ -603,7 +606,7 @@ static unsigned short yuv_to_rgb( long y, long u, long v )
 * Description:	
 *
 ******************************************************************************/
-static unsigned int yuv_to_rgb24( long y, long u, long v )
+static uint32_t yuv_to_rgb24( long y, long u, long v )
 { 
 	long r,g,b,YY = (long)(ROQ_YY_tab[(y)]);
 
@@ -637,7 +640,7 @@ static void decodeCodeBook( byte *input, unsigned short roq_flags )
 	long	y0,y1,y2,y3,cr,cb;
 	byte	*bbptr, *baptr, *bcptr, *bdptr;
 	union {
-		unsigned int *i;
+		uint32_t *i;
 		unsigned short *s;
 	} iaptr, ibptr, icptr, idptr;
 
@@ -1062,8 +1065,8 @@ static void initRoQ( void )
 {
 	if (currentHandle < 0) return;
 
-	cinTable[currentHandle].VQNormal = (void (*)(byte *, void *))blitVQQuad32fs;
-	cinTable[currentHandle].VQBuffer = (void (*)(byte *, void *))blitVQQuad32fs;
+	cinTable[currentHandle].VQNormal = blitVQQuad32fs;
+	cinTable[currentHandle].VQBuffer = blitVQQuad32fs;
 	cinTable[currentHandle].samplesPerPixel = 4;
 	ROQ_GenYUVTables();
 	RllSetupTable();

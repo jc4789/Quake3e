@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -173,7 +174,7 @@ typedef struct {
 	int			connectPacketCount;			// for display on connection dialog
 	char		serverMessage[MAX_STRING_CHARS]; // for display on connection dialog
 
-	int			challenge;					// from the server to use for connecting
+	int32_t		challenge;					// from the server to use for connecting
 	int			checksumFeed;				// from the server for checksum calculations
 
 	// these are our reliable messages that go to the server

@@ -15,6 +15,7 @@
  function: #ifdef jail to whip a few platforms into the UNIX ideal.
 
  ********************************************************************/
+/* Changes for Nocturne: Copyright (C) Nocturne contributors. */
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -57,7 +58,7 @@ void *_alloca(size_t size);
 #endif
 
 #if defined(__nocturne__)
-#  define alloca __builtin_alloca
+#  define alloca nocturne_stack_allocate
 #endif
 
 #ifndef FAST_HYPOT

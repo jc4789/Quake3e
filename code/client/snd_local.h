@@ -34,8 +34,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SND_CHUNK_SIZE_BYTE		(SND_CHUNK_SIZE*2)		// floats
 
 typedef struct {
-	int			left;	// the final values will be clamped to +/- 0x00ffff00 and shifted down
-	int			right;
+	int32_t		left;	// the final values will be clamped to +/- 0x00ffff00 and shifted down
+	int32_t		right;
 } portable_samplepair_t;
 
 typedef struct adpcm_state {
@@ -207,6 +207,13 @@ void		SND_setup( void );
 void		SND_shutdown( void );
 
 void S_PaintChannels(int endtime);
+
+#ifdef __nocturne__
+// 混ぜ合わせのベクターのループ（nocturne/nocturne_mix.c）
+void S_PackSamples16( const int32_t *src, short *dst, int count );
+void S_MixMono16( portable_samplepair_t *samp, const short *src, int count, int32_t leftvol, int32_t rightvol );
+void S_MixStereo16( portable_samplepair_t *samp, const short *src, int count, int32_t leftvol, int32_t rightvol );
+#endif
 
 // spatializes a channel
 void S_Spatialize(channel_t *ch);

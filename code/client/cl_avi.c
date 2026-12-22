@@ -42,7 +42,7 @@ typedef struct audioFormat_s
   int bits;
 
   int sampleSize;
-  unsigned int totalBytes;
+  uint32_t totalBytes;
 } audioFormat_t;
 
 typedef struct aviFileData_s
@@ -59,9 +59,9 @@ typedef struct aviFileData_s
 #endif
   fileHandle_t  f;
   char          fileName[ MAX_QPATH ];
-  unsigned int  fileSize;
-  unsigned int  moviOffset;
-  unsigned int  moviSize;
+  uint32_t      fileSize;		// the file's size fields are 32 bits
+  uint32_t      moviOffset;
+  uint32_t      moviSize;
 
   fileHandle_t  idxF;
   int           numIndices;
@@ -603,7 +603,7 @@ qboolean CL_OpenAVIForWriting( const char *fileName, const char *pipeFormat, qbo
 }
 
 
-#define AVI_SEGMENT_SIZE UINT_MAX
+#define AVI_SEGMENT_SIZE UINT32_MAX
 
 /*
 ===============
@@ -612,7 +612,7 @@ CL_CheckFileSize
 */
 static qboolean CL_CheckFileSize( int bytesToAdd )
 {
-	unsigned int newFileSize;
+	uint32_t newFileSize;
 
 	if ( afd.pipe )
 	{
@@ -650,7 +650,7 @@ CL_WriteAVIVideoFrame
 */
 void CL_WriteAVIVideoFrame( const byte *imageBuffer, int size )
 {
-	unsigned int chunkOffset;
+	uint32_t chunkOffset;
 	int		chunkSize = 8 + size;
 	int		paddingSize = PADLEN( size, 2 );
 	byte	padding[ 4 ] = { 0 };
@@ -706,7 +706,7 @@ CL_FlushAudioBuffer
 */
 static void CL_FlushCaptureBuffer( void ) 
 {
-	unsigned int chunkOffset = afd.fileSize - afd.moviOffset - 8;
+	uint32_t chunkOffset = afd.fileSize - afd.moviOffset - 8;
 	int   chunkSize = 8 + bytesInBuffer;
 	int   paddingSize = PADLEN( bytesInBuffer, 2 );
 	byte  padding[ 4 ] = { 0 };

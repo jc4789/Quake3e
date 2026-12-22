@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -199,18 +200,22 @@ static qboolean SV_IsBanned( const netadr_t *from, qboolean isexception )
 SV_SetClientTLD
 ==================
 */
+#ifndef __tsuki__
 #pragma pack(push,1)
+#endif
 
-typedef struct iprange_s {
+typedef struct Q_PACKED iprange_s {
 	uint32_t from;
 	uint32_t to;
 } iprange_t;
 
-typedef struct iprange_tld_s {
+typedef struct Q_PACKED iprange_tld_s {
 	char tld[2];
 } iprange_tld_t;
 
+#ifndef __tsuki__
 #pragma pack(pop)
+#endif
 
 static qboolean ipdb_loaded;
 static iprange_t *ipdb_range;

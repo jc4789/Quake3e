@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -50,25 +51,28 @@ LAN_LoadCachedServers
 */
 static void LAN_LoadCachedServers( void ) {
 	fileHandle_t fileIn;
-	int size, file_size;
+	int32_t numglobalservers, numfavoriteservers, size;	// the file's counters are 32 bits
+	int file_size;
 
 	cls.numglobalservers = cls.numfavoriteservers = 0;
 	cls.numGlobalServerAddresses = 0;
 
 	file_size = FS_Home_FOpenFileRead( "servercache.dat", &fileIn );
-	if ( file_size < (3*sizeof(int)) ) {
+	if ( file_size < (3*sizeof(int32_t)) ) {
 		if ( fileIn != FS_INVALID_HANDLE ) {
 			FS_FCloseFile( fileIn );
 		}
 		return;
 	}
 
-	size = 0;
-	FS_Read( &cls.numglobalservers, sizeof(int), fileIn );
-	FS_Read( &cls.numfavoriteservers, sizeof(int), fileIn );
-	FS_Read( &size, sizeof(int), fileIn );
+	numglobalservers = numfavoriteservers = size = 0;
+	FS_Read( &numglobalservers, sizeof( numglobalservers ), fileIn );
+	FS_Read( &numfavoriteservers, sizeof( numfavoriteservers ), fileIn );
+	FS_Read( &size, sizeof( size ), fileIn );
 
 	if ( size == sizeof(cls.globalServers) + sizeof(cls.favoriteServers) ) {
+		cls.numglobalservers = numglobalservers;
+		cls.numfavoriteservers = numfavoriteservers;
 		FS_Read( &cls.globalServers, sizeof(cls.globalServers), fileIn );
 		FS_Read( &cls.favoriteServers, sizeof(cls.favoriteServers), fileIn );
 	} else {
@@ -87,16 +91,18 @@ LAN_SaveServersToCache
 */
 static void LAN_SaveServersToCache( void ) {
 	fileHandle_t fileOut;
-	int size;
+	int32_t numglobalservers, numfavoriteservers, size;
 
 	fileOut = FS_FOpenFileWrite( "servercache.dat" );
 	if ( fileOut == FS_INVALID_HANDLE )
 		return;
 
-	FS_Write(&cls.numglobalservers, sizeof(int), fileOut);
-	FS_Write(&cls.numfavoriteservers, sizeof(int), fileOut);
+	numglobalservers = cls.numglobalservers;
+	numfavoriteservers = cls.numfavoriteservers;
 	size = sizeof(cls.globalServers) + sizeof(cls.favoriteServers);
-	FS_Write(&size, sizeof(int), fileOut);
+	FS_Write( &numglobalservers, sizeof( numglobalservers ), fileOut );
+	FS_Write( &numfavoriteservers, sizeof( numfavoriteservers ), fileOut );
+	FS_Write( &size, sizeof( size ), fileOut );
 	FS_Write(&cls.globalServers, sizeof(cls.globalServers), fileOut);
 	FS_Write(&cls.favoriteServers, sizeof(cls.favoriteServers), fileOut);
 

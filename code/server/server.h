@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -70,7 +71,7 @@ typedef struct {
 	int				maxclients;			// fixed at level spawn
 	int				serverId;			// changes each server start
 	int				restartedServerId;	// changes each map restart
-	int				checksumFeed;		// the feed key that we use to compute the pure checksum strings
+	int32_t			checksumFeed;		// the feed key that we use to compute the pure checksum strings
 	int				snapshotCounter;	// incremented for each snapshot built
 	int				timeResidual;		// <= 1000 / sv_frame->value
 	char			*configstrings[MAX_CONFIGSTRINGS];
@@ -330,7 +331,7 @@ void SVC_RateRestoreBurstAddress( const netadr_t *from, int burst, int period );
 void SVC_RateRestoreToxicAddress( const netadr_t *from, int burst, int period );
 void SVC_RateDropAddress( const netadr_t *from, int burst, int period );
 
-void QDECL SV_SendServerCommand( client_t *cl, const char *fmt, ...) __attribute__ ((format (printf, 2, 3)));
+FORMAT_PRINTF(2, 3) void QDECL SV_SendServerCommand( client_t *cl, const char *fmt, ...);
 
 void SV_AddOperatorCommands( void );
 void SV_RemoveOperatorCommands( void );

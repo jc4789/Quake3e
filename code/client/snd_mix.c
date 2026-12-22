@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -28,7 +29,7 @@ static portable_samplepair_t paintbuffer[PAINTBUFFER_SIZE];
 static int snd_vol;
 
 // bk001119 - these not static, required by unix/snd_mixa.s
-int		*snd_p;
+int32_t	*snd_p;
 int		snd_linear_count;
 short	*snd_out;
 
@@ -36,7 +37,7 @@ void S_WriteLinearBlastStereo16( void )
 {
 	int		i;
 	int		val;
-	int		*src = snd_p;
+	int32_t	*src = snd_p;
 	short	*dst = snd_out;
 	for ( i = 0; i < snd_linear_count; i++, src++, dst++ )
 	{
@@ -274,7 +275,7 @@ void S_TransferStereo16( unsigned long *pbuf, int endtime )
 	int		lpos;
 	int		ls_paintedtime;
 
-	snd_p = (int *) paintbuffer;
+	snd_p = (int32_t *) paintbuffer;
 	ls_paintedtime = s_paintedtime;
 
 	while (ls_paintedtime < endtime)
@@ -299,7 +300,9 @@ void S_TransferStereo16( unsigned long *pbuf, int endtime )
 			S_WriteLinearBlastStereo16_MMX();
 		else
 #endif
-#if idx64 && !defined (__nocturne__) && (!defined (_MSC_VER) || defined (USE_WIN32_ASM))
+#if defined( __nocturne__ )
+		S_PackSamples16( snd_p, snd_out, snd_linear_count );
+#elif idx64 && (!defined (_MSC_VER) || defined (USE_WIN32_ASM))
 		S_WriteLinearBlastStereo16_SSE_x64( snd_p, snd_out, snd_linear_count );
 #else
 		S_WriteLinearBlastStereo16();
@@ -321,7 +324,7 @@ static void S_TransferPaintBuffer( int endtime, byte *buffer )
 	int 	out_idx;
 	int 	i, count;
 	int 	out_mask;
-	int 	*p;
+	int32_t	*p;
 	int 	step;
 	int		val;
 	unsigned long *pbuf;
@@ -341,7 +344,7 @@ static void S_TransferPaintBuffer( int endtime, byte *buffer )
 	}
 	else
 	{	// general case
-		p = (int *) paintbuffer;
+		p = (int32_t *) paintbuffer;
 		count = (endtime - s_paintedtime) * dma.channels;
 		out_mask = dma.samples - 1; 
 		out_idx = ( s_paintedtime * dma.channels ) & out_mask;
@@ -459,6 +462,32 @@ static void S_PaintChannelFrom16_scalar( channel_t *ch, const sfx_t *sc, int cou
 		leftvol = ch->leftvol*snd_vol;
 		rightvol = ch->rightvol*snd_vol;
 		samples = chunk->sndChunk;
+#ifdef __nocturne__
+		// mix up to the end of each chunk at once
+		for ( i = 0; i < count; ) {
+			const int step = sc->soundChannels == 2 ? 2 : 1;
+			int run = ( SND_CHUNK_SIZE - sampleOffset ) / step;
+
+			if ( run > count - i ) {
+				run = count - i;
+			}
+			if ( step == 2 ) {
+				S_MixStereo16( samp + i, samples + sampleOffset, run, leftvol, rightvol );
+			} else {
+				S_MixMono16( samp + i, samples + sampleOffset, run, leftvol, rightvol );
+			}
+			i += run;
+			sampleOffset += run * step;
+			if ( sampleOffset == SND_CHUNK_SIZE ) {
+				chunk = chunk->next;
+				if ( !chunk ) {
+					chunk = sc->soundData;
+				}
+				samples = chunk->sndChunk;
+				sampleOffset = 0;
+			}
+		}
+#else
 		for ( i=0 ; i<count ; i++ ) {
 			data  = samples[sampleOffset++];
 			samp[i].left += (data * leftvol)>>8;
@@ -477,6 +506,7 @@ static void S_PaintChannelFrom16_scalar( channel_t *ch, const sfx_t *sc, int cou
 				sampleOffset = 0;
 			}
 		}
+#endif
 	} else {
 		fleftvol = ch->leftvol*snd_vol;
 		frightvol = ch->rightvol*snd_vol;
