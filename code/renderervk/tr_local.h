@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -665,7 +666,7 @@ SURFACES
 */
 
 // any changes in surfaceType must be mirrored in rb_surfaceTable[]
-typedef enum {
+typedef enum Q_ENUM_32 {
 	SF_BAD,
 	SF_SKIP,				// ignore
 	SF_FACE,
@@ -679,7 +680,7 @@ typedef enum {
 	SF_ENTITY,				// beams, rails, lightning, etc that can be determined by entity
 
 	SF_NUM_SURFACE_TYPES,
-	SF_MAX = 0x7fffffff			// ensures that sizeof( surfaceType_t ) == sizeof( int )
+	SF_MAX = 0x7fffffff			// ensures that sizeof( surfaceType_t ) == sizeof( int32_t ), the ident of the model surfaces
 } surfaceType_t;
 
 typedef struct drawSurf_s {
@@ -1582,20 +1583,24 @@ typedef struct stageVars
 
 typedef struct shaderCommands_s 
 {
+#ifndef __tsuki__
 #pragma pack(push,16)
-	glIndex_t	indexes[SHADER_MAX_INDEXES] QALIGN(16);
-	vec4_t		xyz[SHADER_MAX_VERTEXES*2] QALIGN(16); // 2x needed for shadows
-	vec4_t		normal[SHADER_MAX_VERTEXES] QALIGN(16);
-	vec2_t		texCoords[2][SHADER_MAX_VERTEXES] QALIGN(16);
-	vec2_t		texCoords00[SHADER_MAX_VERTEXES] QALIGN(16);
-	color4ub_t	vertexColors[SHADER_MAX_VERTEXES] QALIGN(16);
-#ifdef USE_LEGACY_DLIGHTS
-	int			vertexDlightBits[SHADER_MAX_VERTEXES] QALIGN(16);
 #endif
-	stageVars_t	svars QALIGN(16);
+	QALIGN(16) glIndex_t	indexes[SHADER_MAX_INDEXES];
+	QALIGN(16) vec4_t		xyz[SHADER_MAX_VERTEXES*2]; // 2x needed for shadows
+	QALIGN(16) vec4_t		normal[SHADER_MAX_VERTEXES];
+	QALIGN(16) vec2_t		texCoords[2][SHADER_MAX_VERTEXES];
+	QALIGN(16) vec2_t		texCoords00[SHADER_MAX_VERTEXES];
+	QALIGN(16) color4ub_t	vertexColors[SHADER_MAX_VERTEXES];
+#ifdef USE_LEGACY_DLIGHTS
+	QALIGN(16) int			vertexDlightBits[SHADER_MAX_VERTEXES];
+#endif
+	QALIGN(16) stageVars_t	svars;
 
-	color4ub_t	constantColor255[SHADER_MAX_VERTEXES] QALIGN(16);
+	QALIGN(16) color4ub_t	constantColor255[SHADER_MAX_VERTEXES];
+#ifndef __tsuki__
 #pragma pack(pop)
+#endif
 
 #ifdef USE_VBO
 	surfaceType_t	surfType;
@@ -1800,10 +1805,10 @@ ANIMATED MODELS
 */
 
 void R_MDRAddAnimSurfaces( trRefEntity_t *ent );
-void RB_MDRSurfaceAnim( mdrSurface_t *surface );
+void RB_MDRSurfaceAnim( void *data );
 qboolean R_LoadIQM (model_t *mod, void *buffer, int filesize, const char *name );
 void R_AddIQMSurfaces( trRefEntity_t *ent );
-void RB_IQMSurfaceAnim( const surfaceType_t *surface );
+void RB_IQMSurfaceAnim( void *surface );
 int R_IQMLerpTag( orientation_t *tag, iqmData_t *data,
                   int startFrame, int endFrame,
                   float frac, const char *tagName );

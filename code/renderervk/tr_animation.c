@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -308,8 +309,9 @@ void R_MDRAddAnimSurfaces( trRefEntity_t *ent ) {
 RB_MDRSurfaceAnim
 ==============
 */
-void RB_MDRSurfaceAnim( mdrSurface_t *surface )
+void RB_MDRSurfaceAnim( void *data )
 {
+	mdrSurface_t	*surface = data;
 	int				i, j, k;
 	float			frontlerp, backlerp;
 	int32_t			*triangles;

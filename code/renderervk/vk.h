@@ -1,3 +1,4 @@
+// Changes for Nocturne: Copyright (C) Nocturne contributors.
 #pragma once
 
 #ifdef __nocturne__

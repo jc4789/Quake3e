@@ -1,5 +1,7 @@
 /*
 ===========================================================================
+Changes for Nocturne: Copyright (C) Nocturne contributors.
+
 This file is part of Quake III Arena source code.
 
 Quake III Arena source code is free software; you can redistribute it

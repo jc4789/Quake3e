@@ -2,6 +2,7 @@
 ===========================================================================
 ioquake3 png decoder
 Copyright (C) 2007,2008 Joerg Dietrich
+Copyright (C) Nocturne contributors.
 
 This program is free software; you can redistribute it and/or
 modify it under the terms of the GNU General Public License
@@ -24,8 +25,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../qcommon/puff.h"
 
 // we could limit the png size to a lower value here
-#ifndef INT_MAX
-#define INT_MAX 0x1fffffff
+#ifndef INT32_MAX
+#define INT32_MAX 0x1fffffff
 #endif
 
 /*
@@ -58,13 +59,17 @@ PNG LOADING
  *  is bigger than 0 a body and a CRC of the body follow.
  */
 
+#ifndef __tsuki__
 #pragma pack(push, 1)
-struct PNG_ChunkHeader
+#endif
+struct Q_PACKED PNG_ChunkHeader
 {
 	uint32_t Length;
 	uint32_t Type;
 };
+#ifndef __tsuki__
 #pragma pack(pop)
+#endif
 
 #define PNG_ChunkHeader_Size (8)
 
@@ -534,7 +539,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 
 	if(!(BF && Buffer))
 	{
-		return((unsigned)-1);
+		return(UINT32_MAX);
 	}
 
 	/*
@@ -556,7 +561,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 
 	if(!FindChunk(BF, PNG_ChunkType_IDAT))
 	{
-		return((unsigned)-1);
+		return(UINT32_MAX);
 	}
 
 	/*
@@ -579,7 +584,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 
 			BufferedFileRewind(BF, BytesToRewind);
 
-			return((unsigned)-1);
+			return(UINT32_MAX);
 		}
 
 		/*
@@ -616,7 +621,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 			{
 				BufferedFileRewind(BF, BytesToRewind);
 
-				return((unsigned)-1);
+				return(UINT32_MAX);
 			}
 
 			BytesToRewind += Length + PNG_ChunkCRC_Size;
@@ -629,7 +634,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 	CompressedData = ri.Malloc(CompressedDataLength);
 	if(!CompressedData)
 	{
-		return((unsigned)-1);
+		return(UINT32_MAX);
 	}
 
 	CompressedDataPtr = CompressedData;
@@ -649,7 +654,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 		{
 			ri.Free(CompressedData); 
 
-			return((unsigned)-1);
+			return(UINT32_MAX);
 		}
 
 		/*
@@ -683,14 +688,14 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 			{
 				ri.Free(CompressedData); 
 
-				return((unsigned)-1);
+				return(UINT32_MAX);
 			}
 
 			if(!BufferedFileSkip(BF, PNG_ChunkCRC_Size))
 			{
 				ri.Free(CompressedData); 
 
-				return((unsigned)-1);
+				return(UINT32_MAX);
 			}
 
 			memcpy(CompressedDataPtr, OrigCompressedData, Length);
@@ -721,7 +726,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 	{
 		ri.Free(CompressedData);
 
-		return((unsigned)-1);
+		return(UINT32_MAX);
 	}
 
 	/*
@@ -733,7 +738,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 	{
 		ri.Free(CompressedData);
 
-		return((unsigned)-1);
+		return(UINT32_MAX);
 	}
 
 	/*
@@ -764,7 +769,7 @@ static uint32_t DecompressIDATs(struct BufferedFile *BF, uint8_t **Buffer)
 	{
 		ri.Free(DecompressedData);
 
-		return((unsigned)-1);
+		return(UINT32_MAX);
 	}
 
 	/*
@@ -2061,7 +2066,7 @@ void R_LoadPNG(const char *name, byte **pic, int *width, int *height)
 	 */
 
 	if(!((IHDR_Width > 0) && (IHDR_Height > 0))
-	|| IHDR_Width > INT_MAX / Q3IMAGE_BYTESPERPIXEL / IHDR_Height)
+	|| IHDR_Width > INT32_MAX / Q3IMAGE_BYTESPERPIXEL / IHDR_Height)
 	{
 		CloseBufferedFile(ThePNG);
 
@@ -2390,7 +2395,7 @@ void R_LoadPNG(const char *name, byte **pic, int *width, int *height)
 	 */
 
 	DecompressedDataLength = DecompressIDATs(ThePNG, &DecompressedData);
-	if ( DecompressedDataLength == (unsigned)-1 )
+	if ( DecompressedDataLength == UINT32_MAX )
 		DecompressedDataLength = 0;
 
 	if( !DecompressedDataLength || !DecompressedData )

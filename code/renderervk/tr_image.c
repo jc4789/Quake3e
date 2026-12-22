@@ -289,10 +289,10 @@ If a larger shrinking is needed, use the mipmap function
 before or after.
 ================
 */
-static void ResampleTexture( unsigned *in, int inwidth, int inheight, unsigned *out,  
+static void ResampleTexture( uint32_t *in, int inwidth, int inheight, uint32_t *out,  
 							int outwidth, int outheight ) {
 	int		i, j;
-	unsigned	*inrow, *inrow2;
+	uint32_t	*inrow, *inrow2;
 	unsigned	frac, fracstep;
 	unsigned	p1[MAX_TEXTURE_SIZE];
 	unsigned	p2[MAX_TEXTURE_SIZE];
@@ -409,13 +409,13 @@ Operates in place, quartering the size of the texture
 Proper linear filter
 ================
 */
-static void R_MipMap2( unsigned * const out, unsigned * const in, int inWidth, int inHeight ) {
+static void R_MipMap2( uint32_t * const out, uint32_t * const in, int inWidth, int inHeight ) {
 	int			i, j, k;
 	byte		*outpix;
 	int			inWidthMask, inHeightMask;
 	int			total;
 	int			outWidth, outHeight;
-	unsigned	*temp;
+	uint32_t	*temp;
 
 	outWidth = inWidth >> 1;
 	outHeight = inHeight >> 1;
@@ -479,7 +479,7 @@ static void R_MipMap( byte *out, byte *in, int width, int height ) {
 		return;
 
 	if ( !r_simpleMipMaps->integer ) {
-		R_MipMap2( (unsigned *)out, (unsigned *)in, width, height );
+		R_MipMap2( (uint32_t *)out, (uint32_t *)in, width, height );
 		return;
 	}
 
@@ -593,7 +593,7 @@ static void generate_image_upload_data( image_t *image, byte *data, Image_Upload
 	int scaled_width, scaled_height;
 	int width = image->width;
 	int height = image->height;
-	unsigned* scaled_buffer;
+	uint32_t* scaled_buffer;
 	int mip_level_size;
 	int miplevel;
 
@@ -638,7 +638,7 @@ static void generate_image_upload_data( image_t *image, byte *data, Image_Upload
 
 	if ( ( scaled_width != width || scaled_height != height ) && data ) {
 		resampled_buffer = (byte*) ri.Hunk_AllocateTempMemory( scaled_width * scaled_height * 4 );
-		ResampleTexture ((unsigned*)data, width, height, (unsigned*)resampled_buffer, scaled_width, scaled_height);
+		ResampleTexture ((uint32_t*)data, width, height, (uint32_t*)resampled_buffer, scaled_width, scaled_height);
 		data = resampled_buffer;
 	}
 
@@ -708,7 +708,7 @@ static void generate_image_upload_data( image_t *image, byte *data, Image_Upload
 
 	// At this point width == scaled_width and height == scaled_height.
 
-	scaled_buffer = (unsigned int*) ri.Hunk_AllocateTempMemory( sizeof( unsigned ) * scaled_width * scaled_height );
+	scaled_buffer = (uint32_t*) ri.Hunk_AllocateTempMemory( sizeof( uint32_t ) * scaled_width * scaled_height );
 	Com_Memcpy(scaled_buffer, data, scaled_width * scaled_height * 4);
 
 	if ( !(image->flags & IMGFLAG_NOLIGHTSCALE ) ) {
@@ -891,7 +891,7 @@ static void Upload32( byte *data, int x, int y, int width, int height, image_t *
 	if ( scaled_width != width || scaled_height != height ) {
 		if ( data ) {
 			resampledBuffer = ri.Hunk_AllocateTempMemory( scaled_width * scaled_height * 4 );
-			ResampleTexture( (unsigned*)data, width, height, (unsigned*)resampledBuffer, scaled_width, scaled_height );
+			ResampleTexture( (uint32_t*)data, width, height, (uint32_t*)resampledBuffer, scaled_width, scaled_height );
 			data = resampledBuffer;
 		}
 		width = scaled_width;

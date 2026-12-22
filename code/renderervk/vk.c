@@ -1,3 +1,5 @@
+// Changes for Nocturne: Copyright (C) Nocturne contributors.
+
 #include "tr_local.h"
 #include "vk.h"
 
@@ -148,7 +150,7 @@ static uint32_t find_memory_type( uint32_t memory_type_bits, VkMemoryPropertyFla
 		}
 	}
 	ri.Error( ERR_FATAL, "Vulkan: failed to find matching memory type with requested properties" );
-	return ~0U;
+	return UINT32_MAX;
 }
 
 
@@ -167,7 +169,7 @@ static uint32_t find_memory_type2( uint32_t memory_type_bits, VkMemoryPropertyFl
 		}
 	}
 
-	return ~0U;
+	return UINT32_MAX;
 }
 
 
@@ -1629,7 +1631,7 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 		qvkGetPhysicalDeviceQueueFamilyProperties( physical_device, &queue_family_count, queue_families );
 
 		// select queue family with presentation and graphics support
-		vk.queue_family_index = ~0U;
+		vk.queue_family_index = UINT32_MAX;
 		for (i = 0; i < queue_family_count; i++) {
 			VkBool32 presentation_supported;
 			VK_CHECK( qvkGetPhysicalDeviceSurfaceSupportKHR( physical_device, i, vk_surface, &presentation_supported ) );
@@ -1642,7 +1644,7 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 
 		ri.Free( queue_families );
 
-		if ( vk.queue_family_index == ~0U ) {
+		if ( vk.queue_family_index == UINT32_MAX ) {
 			ri.Printf( PRINT_ERROR, "...failed to find graphics queue family\n" );
 
 			return qfalse;
@@ -3274,7 +3276,7 @@ static void vk_alloc_attachments( void )
 		ri.Error( ERR_DROP, "vk.image_memory_count == %i", (int)ARRAY_LEN( vk.image_memory ) );
 	}
 
-	memoryTypeBits = ~0U;
+	memoryTypeBits = UINT32_MAX;
 	offset = 0;
 
 	for ( i = 0; i < num_attachments; i++ ) {
@@ -3298,7 +3300,7 @@ static void vk_alloc_attachments( void )
 	if ( num_attachments == 1 && attachments[ 0 ].usage & VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT ) {
 		// try lazy memory
 		memoryTypeIndex = find_memory_type2( memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT, NULL );
-		if ( memoryTypeIndex == ~0U ) {
+		if ( memoryTypeIndex == UINT32_MAX ) {
 			memoryTypeIndex = find_memory_type( memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT );
 		}
 	} else {
@@ -6877,7 +6879,7 @@ uint32_t vk_tess_index( uint32_t numIndexes, const void *src ) {
 	if ( offset + size > vk.geometry_buffer_size ) {
 		// schedule geometry buffer resize
 		vk.geometry_buffer_size_new = log2pad( offset + size, 1 );
-		return ~0U;
+		return UINT32_MAX;
 	} else {
 		Com_Memcpy( vk.cmd->vertex_buffer_ptr + offset, src, size );
 		vk.cmd->vertex_buffer_offset = (VkDeviceSize)offset + size;
@@ -6921,7 +6923,7 @@ void vk_bind_index( void )
 void vk_bind_index_ext( const int numIndexes, const uint32_t *indexes )
 {
 	uint32_t offset	= vk_tess_index( numIndexes, indexes );
-	if ( offset != ~0U ) {
+	if ( offset != UINT32_MAX ) {
 		vk_bind_index_buffer( vk.cmd->vertex_buffer, offset );
 		vk.cmd->num_indexes = numIndexes;
 	} else {
@@ -7088,7 +7090,7 @@ void vk_bind_descriptor_sets( void )
 	uint32_t start, end, count, i;
 
 	start = vk.cmd->descriptor_set.start;
-	if ( start == ~0U )
+	if ( start == UINT32_MAX )
 		return;
 
 	end = vk.cmd->descriptor_set.end;
@@ -7110,7 +7112,7 @@ void vk_bind_descriptor_sets( void )
 	qvkCmdBindDescriptorSets( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.pipeline_layout, start, count, vk.cmd->descriptor_set.current + start, offset_count, offsets );
 
 	vk.cmd->descriptor_set.end = 0;
-	vk.cmd->descriptor_set.start = ~0U;
+	vk.cmd->descriptor_set.start = UINT32_MAX;
 }
 
 
@@ -7455,7 +7457,7 @@ _retry:
 	vk.cmd->num_indexes = 0;
 
 	Com_Memset( &vk.cmd->descriptor_set, 0, sizeof( vk.cmd->descriptor_set ) );
-	vk.cmd->descriptor_set.start = ~0U;
+	vk.cmd->descriptor_set.start = UINT32_MAX;
 	//vk.cmd->descriptor_set.end = 0;
 
 	Com_Memset( &vk.cmd->scissor_rect, 0, sizeof( vk.cmd->scissor_rect ) );
@@ -7751,15 +7753,15 @@ void vk_read_pixels( byte *buffer, uint32_t width, uint32_t height )
 	// host_cached bit is desirable for fast reads
 	memory_reqs = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
 	alloc_info.memoryTypeIndex = find_memory_type2( memory_requirements.memoryTypeBits, memory_reqs, &memory_flags );
-	if ( alloc_info.memoryTypeIndex == ~0 ) {
+	if ( alloc_info.memoryTypeIndex == UINT32_MAX ) {
 		// try less explicit flags, without host_coherent
 		memory_reqs = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
 		alloc_info.memoryTypeIndex = find_memory_type2( memory_requirements.memoryTypeBits, memory_reqs, &memory_flags );
-		if ( alloc_info.memoryTypeIndex == ~0U ) {
+		if ( alloc_info.memoryTypeIndex == UINT32_MAX ) {
 			// slowest case
 			memory_reqs = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 			alloc_info.memoryTypeIndex = find_memory_type2( memory_requirements.memoryTypeBits, memory_reqs, &memory_flags );
-			if ( alloc_info.memoryTypeIndex == ~0U ) {
+			if ( alloc_info.memoryTypeIndex == UINT32_MAX ) {
 				ri.Error( ERR_FATAL, "%s(): failed to find matching memory type for image capture", __func__ );
 			}
 		}

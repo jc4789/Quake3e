@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -1148,7 +1149,7 @@ uint32_t VK_PushUniform( const vkUniform_t *uniform ) {
 	const uint32_t offset = vk.cmd->uniform_read_offset = PAD( vk.cmd->vertex_buffer_offset, vk.uniform_alignment );
 
 	if ( offset + vk.uniform_item_size > vk.geometry_buffer_size )
-		return ~0U;
+		return UINT32_MAX;
 
 	// push uniform
 	Com_Memcpy( vk.cmd->vertex_buffer_ptr + offset, uniform, sizeof( *uniform ) );
@@ -1190,7 +1191,7 @@ void VK_LightingPass( void )
 		tess.dlightUpdateParams = qfalse;
 	}
 
-	if ( uniform_offset == ~0 )
+	if ( uniform_offset == UINT32_MAX )
 		return; // no space left...
 
 	cull = tess.shader->cullType;

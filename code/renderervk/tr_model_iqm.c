@@ -3,6 +3,7 @@
 Copyright (C) 2011 Thilo Schulz <thilo@tjps.eu>
 Copyright (C) 2011 Matthias Bentrup <matthias.bentrup@googlemail.com>
 Copyright (C) 2011-2019 Zack Middleton <zturtleman@gmail.com>
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -1257,8 +1258,8 @@ RB_AddIQMSurfaces
 Compute vertices for this model surface
 =================
 */
-void RB_IQMSurfaceAnim( const surfaceType_t *surface ) {
-	srfIQModel_t	*surf = (srfIQModel_t *)surface;
+void RB_IQMSurfaceAnim( void *surface ) {
+	srfIQModel_t	*surf = surface;
 	iqmData_t	*data = surf->data;
 	float		poseMats[IQM_MAX_JOINTS * 12];
 	float		influenceVtxMat[SHADER_MAX_VERTEXES * 12];

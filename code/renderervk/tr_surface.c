@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -254,7 +255,8 @@ static void RB_SurfaceSprite( void ) {
 RB_SurfacePolychain
 =============
 */
-static void RB_SurfacePolychain( const srfPoly_t *p ) {
+static void RB_SurfacePolychain( void *surface ) {
+	const srfPoly_t *p = surface;
 	int		i;
 	int		numv;
 
@@ -296,7 +298,8 @@ static void RB_SurfacePolychain( const srfPoly_t *p ) {
 RB_SurfaceTriangles
 =============
 */
-static void RB_SurfaceTriangles( const srfTriangles_t *srf ) {
+static void RB_SurfaceTriangles( void *surface ) {
+	const srfTriangles_t *srf = surface;
 	int			i;
 	const drawVert_t	*dv;
 	float		*xyz, *normal;
@@ -823,7 +826,8 @@ static void LerpMeshVertexes(md3Surface_t *surf, float backlerp)
 RB_SurfaceMesh
 =============
 */
-static void RB_SurfaceMesh(md3Surface_t *surface) {
+static void RB_SurfaceMesh( void *data ) {
+	md3Surface_t	*surface = data;
 	int				j;
 	float			backlerp;
 	int32_t			*triangles;
@@ -878,7 +882,8 @@ static void RB_SurfaceMesh(md3Surface_t *surface) {
 RB_SurfaceFace
 ==============
 */
-static void RB_SurfaceFace( const srfSurfaceFace_t *surf ) {
+static void RB_SurfaceFace( void *surface ) {
+	const srfSurfaceFace_t *surf = surface;
 	int			i;
 	unsigned	*indices;
 	glIndex_t	*tessIndexes;
@@ -1077,7 +1082,8 @@ RB_SurfaceGrid
 Just copy the grid of points and triangulate
 =============
 */
-static void RB_SurfaceGrid( srfGridMesh_t *cv ) {
+static void RB_SurfaceGrid( void *surface ) {
+	srfGridMesh_t *cv = surface;
 	int		i, j;
 	float	*xyz;
 	float	*texCoords0;
@@ -1388,7 +1394,7 @@ RB_SurfaceEntity
 Entities that have a single procedurally generated surface
 ====================
 */
-static void RB_SurfaceEntity( const surfaceType_t *surfType ) {
+static void RB_SurfaceEntity( void *surface ) {
 #ifdef USE_VBO
 	VBO_Flush();
 #endif
@@ -1418,12 +1424,14 @@ static void RB_SurfaceEntity( const surfaceType_t *surfType ) {
 }
 
 
-static void RB_SurfaceBad( const surfaceType_t *surfType ) {
+static void RB_SurfaceBad( void *surface ) {
 	ri.Printf( PRINT_ALL, "Bad surface tesselated.\n" );
 }
 
 
-static void RB_SurfaceFlare( srfFlare_t *surf ) {
+static void RB_SurfaceFlare( void *surface ) {
+	srfFlare_t *surf = surface;
+
 	if ( r_flares->integer ) {
 #ifdef USE_VBO
 		VBO_Flush();
@@ -1439,15 +1447,15 @@ static void RB_SurfaceSkip( void *surf ) {
 
 
 void (*rb_surfaceTable[SF_NUM_SURFACE_TYPES])( void *) = {
-	(void(*)(void*))RB_SurfaceBad,			// SF_BAD, 
-	(void(*)(void*))RB_SurfaceSkip,			// SF_SKIP, 
-	(void(*)(void*))RB_SurfaceFace,			// SF_FACE,
-	(void(*)(void*))RB_SurfaceGrid,			// SF_GRID,
-	(void(*)(void*))RB_SurfaceTriangles,	// SF_TRIANGLES,
-	(void(*)(void*))RB_SurfacePolychain,	// SF_POLY,
-	(void(*)(void*))RB_SurfaceMesh,			// SF_MD3,
-	(void(*)(void*))RB_MDRSurfaceAnim,		// SF_MDR,
-	(void(*)(void*))RB_IQMSurfaceAnim,		// SF_IQM,
-	(void(*)(void*))RB_SurfaceFlare,		// SF_FLARE,
-	(void(*)(void*))RB_SurfaceEntity		// SF_ENTITY
+	RB_SurfaceBad,			// SF_BAD, 
+	RB_SurfaceSkip,			// SF_SKIP, 
+	RB_SurfaceFace,			// SF_FACE,
+	RB_SurfaceGrid,			// SF_GRID,
+	RB_SurfaceTriangles,	// SF_TRIANGLES,
+	RB_SurfacePolychain,	// SF_POLY,
+	RB_SurfaceMesh,			// SF_MD3,
+	RB_MDRSurfaceAnim,		// SF_MDR,
+	RB_IQMSurfaceAnim,		// SF_IQM,
+	RB_SurfaceFlare,		// SF_FLARE,
+	RB_SurfaceEntity		// SF_ENTITY
 };

@@ -1,6 +1,7 @@
 /*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
+Copyright (C) Nocturne contributors.
 
 This file is part of Quake III Arena source code.
 
@@ -485,7 +486,7 @@ R_LoadVisibility
 =================
 */
 static void R_LoadVisibility( const lump_t *l ) {
-	unsigned numClusters, clusterBytes, len;
+	uint32_t numClusters, clusterBytes, len;
 	byte	*buf;
 
 	len = PAD( s_worldData.numClusters, 64 ) >> 3;
@@ -773,7 +774,7 @@ ParseMesh
 static void ParseMesh( const dsurface_t *ds, const drawVert_t *verts, int numVerts, msurface_t *surf ) {
 	srfGridMesh_t	*grid;
 	int				i, j;
-	unsigned		width, height, numPoints;
+	uint32_t		width, height, numPoints;
 	drawVert_t points[MAX_PATCH_SIZE*MAX_PATCH_SIZE];
 	int				lightmapNum;
 	float			lightmapX, lightmapY;
@@ -1661,7 +1662,7 @@ static void R_LoadSurfaces( const lump_t *surfs, const lump_t *verts, const lump
 	const int32_t	*indexes;	// the index lump is 32-bit ints
 	int			count, totalVerts, totalIndexes;
 	int			numFaces, numMeshes, numTriSurfs, numFlares;
-	unsigned	firstVert, numVerts, firstIndex, numIndexes;
+	uint32_t	firstVert, numVerts, firstIndex, numIndexes;
 	int			i;
 
 	numFaces = 0;
@@ -1775,7 +1776,7 @@ static void R_LoadSubmodels( const lump_t *l ) {
 	const dmodel_t *in;
 	bmodel_t	*out;
 	int			i, j, count;
-	unsigned	firstSurface, numSurfaces;
+	uint32_t	firstSurface, numSurfaces;
 
 	in = (void *)(fileBase + l->fileofs);
 	if (l->filelen % sizeof(*in))
@@ -1841,7 +1842,8 @@ R_LoadNodesAndLeafs
 */
 static void R_LoadNodesAndLeafs( const lump_t *nodeLump, const lump_t *leafLump ) {
 	int			i, j;
-	unsigned	p, firstmarksurface, nummarksurfaces;
+	unsigned	p;
+	uint32_t	firstmarksurface, nummarksurfaces;
 	const dnode_t		*in;
 	dleaf_t		*inLeaf;
 	mnode_t 	*out;
@@ -1907,7 +1909,7 @@ static void R_LoadNodesAndLeafs( const lump_t *nodeLump, const lump_t *leafLump 
 		}
 
 		out->cluster = LittleLong(inLeaf->cluster);
-		if ( out->cluster + 1U > INT_MAX - 63U )
+		if ( out->cluster + 1U > INT32_MAX - 63U )
 			Com_Error( ERR_DROP, "%s: bad cluster", __func__ );
 
 		out->area = LittleLong(inLeaf->area);
@@ -2201,8 +2203,8 @@ R_LoadLightGrid
 static void R_LoadLightGrid( const lump_t *l ) {
 	int		i;
 	vec3_t	maxs;
-	unsigned bounds[3];
-	unsigned numGridPoints;
+	uint32_t bounds[3];
+	uint32_t numGridPoints;
 	world_t	*w;
 	float	*wMins, *wMaxs;
 
@@ -2226,8 +2228,8 @@ static void R_LoadLightGrid( const lump_t *l ) {
 		bounds[i] = (maxs[i] - w->lightGridOrigin[i])/w->lightGridSize[i] + 1;
 	}
 
-	if ( (uint64_t)bounds[0] * bounds[1] > INT_MAX ||
-		 (uint64_t)bounds[0] * bounds[1] * bounds[2] > INT_MAX) {
+	if ( (uint64_t)bounds[0] * bounds[1] > INT32_MAX ||
+		 (uint64_t)bounds[0] * bounds[1] * bounds[2] > INT32_MAX) {
 		ri.Printf( PRINT_WARNING, "WARNING: bad light grid bounds\n" );
 		w->lightGridData = NULL;
 		return;
