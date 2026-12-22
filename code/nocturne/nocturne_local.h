@@ -28,6 +28,33 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <nocturne/core.h>
 #include <nocturne/ui.h>
 
+// プロセスに一つの完了の待ち行列（nocturne_main.c）。完了の key は、何が起きたかを言う。
+enum : uint64_t {
+	COMPLETION_NETWORK = 1,		// UDP の socket。socket ごとに続きの三つ
+	COMPLETION_LOOKUP = 4,		// 名前引き
+	COMPLETION_SOCKS,			// SOCKS の server との接続
+	COMPLETION_TERMINAL,		// 端末からの入力と中断
+};
+
+// 待ち行列のハンドル。作れなければ 0。
+n_handle Nocturne_Completions( void );
+// 何かが起きるのを deadline まで待ち、起きた事を覚える。0 なら待たない。
+void Nocturne_Wait( uint64_t deadline );
+// key の事が起きたと覚える。
+void Nocturne_Notice( uint64_t key );
+// key の事が起きていれば、忘れて真を返す。
+qboolean Nocturne_Happened( uint64_t key );
+
+// 単調な時計の時刻 clock を、Sys_Milliseconds と同じ起点の ms にする（nocturne_main.c）。
+int Nocturne_Milliseconds( uint64_t clock );
+
+// 端末から起動された時の、端末への出力と端末からの入力（nocturne_console.c）。
+void Nocturne_OpenTerminal( const struct n_startup_frame *start, const struct n_command_start *command );
+void Nocturne_CloseOutput( int status );
+
+// 致命的な誤り error を、端末があれば端末に、無ければ窓に見せ、利用者が窓を閉じるまで戻らない（nocturne_console.c）。
+void Nocturne_ShowError( const char *error );
+
 typedef struct {
 	struct ui_window	*win;		// VKimp_Init の前と VKimp_Shutdown の後は NULL
 	int			width, height;		// 最後の UI_EVENT_KIND_RESIZE が言った窓の客の面の大きさ
@@ -45,10 +72,6 @@ void IN_Shutdown( void );
 // 窓の事象一つを Quake の事象と窓の状態にする（HandleEvents が ui_window_event の事象ごとに呼ぶ）。
 void Nocturne_WindowEvent( const struct ui_event *e );
 
-// OS のパス ospath（このプログラムのノードの表示のパスの下）の物を、権利 access で開く（nocturne_files.c）。frames は
-// n_handle_open の引数で、NULL でよい。
-n_result Nocturne_OpenPath( const char *ospath, uint64_t access, const struct n_frames *frames, n_handle *out );
-
-// h の問い name の答えの NFrame を n_alloc で取った置き場に読み、スキーマ schema と中身の大きさ min_payload 以上を確かめて
-// *out へ（n_free で返す）（nocturne_files.c）。
-n_result Nocturne_Query( n_handle h, n_text name, struct n_schema schema, uint64_t min_payload, struct n_frame **out );
+// OS のパス ospath（このプログラムのノードの表示のパスの下）の物を、権利 access で開く。flags と type は n_path_open と同じ
+// （nocturne_files.c）。
+n_result Nocturne_OpenPath( const char *ospath, uint64_t access, uint64_t flags, n_text type, n_handle *out );

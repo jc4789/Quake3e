@@ -21,9 +21,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-// Nocturne の入力：窓の事象（UI_EVENT_KIND_KEY、UI_EVENT_KIND_MOUSE_*、UI_EVENT_KIND_WHEEL …）を Quake の事象（SE_KEY、
-// SE_CHAR、SE_MOUSE）にする。鍵は物理の usage（HID の Keyboard page）で K_* に結び、文字は配列で決まった key（Unicode）から
-// 作る。相対のマウスは窓の指の固定（ui_window_pointer_lock）で、UI_EVENT_KIND_MOUSE_MOVE の dx、dy が装置の生の量になる。
+// Nocturne の入力：窓の事象を Quake の事象（SE_KEY、SE_CHAR、SE_MOUSE）にする。鍵は物理の usage で K_* に結び、文字は配列で
+// 決まった key から作る。相対のマウスは、窓が指を固定している間の dx、dy。
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
@@ -38,7 +37,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define MAX_CONSOLE_KEYS 16
 
-// HID の Keyboard/Keypad の usage page（HID Usage Tables の 10）。
+// 鍵盤の usage page
 #define USAGE_PAGE_KEYBOARD 0x07
 
 cvar_t *in_nograb;
@@ -49,11 +48,12 @@ static cvar_t *cl_consoleKeys;
 static int in_eventTime;
 static qboolean pointerLockWanted;	// IN_Frame が窓に頼んだもの
 static qboolean pointerLocked;		// 最後の UI_EVENT_KIND_POINTER_LOCK が言ったもの
+static qboolean pointerHidden;		// 窓の上の指の絵を消してある
 static uint32_t heldButtons;
 static int wheelRemainder;
 static uint32_t lastMods;
 
-// Keyboard page の usage（HID Usage Tables の 10）から Quake の鍵へ。0 は Quake の鍵が無い。
+// 鍵盤の usage から Quake の鍵へ。0 は Quake の鍵が無い。
 static const int usageKeys[0xE8] = {
 	[0x04] = K_A, [0x05] = K_B, [0x06] = K_C, [0x07] = K_D, [0x08] = K_E, [0x09] = K_F, [0x0A] = K_G,
 	[0x0B] = K_H, [0x0C] = K_I, [0x0D] = K_J, [0x0E] = K_K, [0x0F] = K_L, [0x10] = K_M, [0x11] = K_N,
@@ -75,13 +75,14 @@ static const int usageKeys[0xE8] = {
 	[0x59] = K_KP_END, [0x5A] = K_KP_DOWNARROW, [0x5B] = K_KP_PGDN, [0x5C] = K_KP_LEFTARROW,
 	[0x5D] = K_KP_5, [0x5E] = K_KP_RIGHTARROW, [0x5F] = K_KP_HOME, [0x60] = K_KP_UPARROW,
 	[0x61] = K_KP_PGUP, [0x62] = K_KP_INS, [0x63] = K_KP_DEL,
-	[0x65] = K_MENU, [0x67] = K_KP_EQUALS,
+	[0x64] = K_BACKSLASH, [0x65] = K_MENU, [0x67] = K_KP_EQUALS,
 	[0x68] = K_F13, [0x69] = K_F14, [0x6A] = K_F15,
+	[0x87] = K_BACKSLASH, [0x89] = K_BACKSLASH,
 	[0xE0] = K_CTRL, [0xE1] = K_SHIFT, [0xE2] = K_ALT, [0xE3] = K_SUPER,
 	[0xE4] = K_CTRL, [0xE5] = K_SHIFT, [0xE6] = K_ALT, [0xE7] = K_SUPER,
 };
 
-// マウスのボタンを UI_BUTTON_* の順に（nocturne.ui の event）：bit i がボタン i + 1。
+// マウスのボタンを UI_BUTTON_* の bit の順に
 static const int buttonKeys[] = { K_MOUSE1, K_MOUSE2, K_MOUSE3, K_MOUSE4, K_MOUSE5 };
 
 
@@ -241,7 +242,7 @@ static void IN_KeyEvent( const struct ui_event *e )
 		Com_QueueEvent( in_eventTime, SE_CHAR, key, 0, 0, NULL );
 	} else if ( keys[ K_CTRL ].down && key >= 'a' && key <= 'z' ) {
 		Com_QueueEvent( in_eventTime, SE_CHAR, CTRL( key ), 0, 0, NULL );
-	} else if ( key != K_CONSOLE && e->key < UI_KEY_UP && !keys[ K_CTRL ].down ) {
+	} else if ( key != K_CONSOLE && UI_KEY_IS_TEXT( e->key ) && !keys[ K_CTRL ].down ) {
 		if ( IN_IsConsoleKey( 0, (int)e->key ) ) {
 			IN_QueueKey( K_CONSOLE, qtrue );
 			IN_QueueKey( K_CONSOLE, qfalse );
@@ -305,7 +306,7 @@ Nocturne_WindowEvent
 */
 void Nocturne_WindowEvent( const struct ui_event *e )
 {
-	in_eventTime = Sys_Milliseconds();
+	in_eventTime = e->time_ns ? Nocturne_Milliseconds( e->time_ns ) : Sys_Milliseconds();
 
 	switch ( e->kind ) {
 	case UI_EVENT_KIND_KEY:
@@ -384,7 +385,7 @@ void HandleEvents( void )
 	while ( ( r = ui_window_event( nwin.win, &e, 0 ) ) >= 0 )
 		Nocturne_WindowEvent( &e );
 
-	// 事象が尽きれば timeout、窓が無くなれば closed
+	// 事象が尽きれば N_ERR_TIMEOUT、窓が無くなれば N_ERR_CLOSED
 	if ( r != -N_ERR_TIMEOUT )
 		Cbuf_ExecuteText( EXEC_NOW, "quit Closed window\n" );
 }
@@ -401,6 +402,16 @@ static void IN_SetPointerLock( qboolean wanted )
 }
 
 
+static void IN_HidePointer( qboolean hidden )
+{
+	if ( hidden == pointerHidden )
+		return;
+
+	if ( ui_window_pointer_shape( nwin.win, hidden ? UI_POINTER_SHAPE_NONE : UI_POINTER_SHAPE_DEFAULT ) >= 0 )
+		pointerHidden = hidden;
+}
+
+
 /*
 ===============
 IN_Frame
@@ -408,16 +419,21 @@ IN_Frame
 */
 void IN_Frame( void )
 {
-	qboolean wanted = gw_active && !gw_minimized && !in_nograb->integer;
+	qboolean wanted;
+
+	if ( !nwin.win )
+		return;
+
+	wanted = gw_active && !gw_minimized && !in_nograb->integer && in_mouse->integer;
 
 	// ウィンドウのコンソールはシステムのポインターで使う
 	if ( ( Key_GetCatcher() & KEYCATCH_CONSOLE ) && !nwin.isFullscreen )
 		wanted = qfalse;
 
-	if ( in_mouse->integer == 0 )
-		wanted = qfalse;
-
 	IN_SetPointerLock( wanted );
+
+	// 固定していない指の絵は、窓では見せ、全画面では消す
+	IN_HidePointer( nwin.isFullscreen );
 }
 
 
@@ -466,6 +482,7 @@ void IN_Shutdown( void )
 
 	pointerLocked = qfalse;
 	pointerLockWanted = qfalse;
+	pointerHidden = qfalse;
 	heldButtons = 0;
 
 	Cmd_RemoveCommand( "in_restart" );

@@ -22,43 +22,16 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 // Nocturne のファイルとパス。
-// fs_basepath は、このプログラムを起動したノード（起動のフレームの program）の表示のパスで、データもその下に書く
-// （fs_homepath は空で、fs_basepath と同じになる）。OS のパスは、そのノードの下の物だけを、ノードのハンドルからの
-// 相対の名前で開く（ISO C の fopen と同じ解き方：Nocturne の docs/nocturne-native-abi.md の §3）。
+// fs_basepath は、このプログラムを起動したノードの表示のパスで、データもその下に書く（fs_homepath は空で、fs_basepath と
+// 同じになる）。OS のパスは、そのノードの下の物だけを、ノードのハンドルからの相対の名前で開く。
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 
 #include "nocturne_local.h"
 
-// 新しく作るフォルダーの型。中身を整理するだけの入れ物で、イメージを読み込まない。
+// 新しく作るフォルダーの型。中身を整理するだけの入れ物。
 #define FOLDER_TYPE "node_general"
-
-
-n_result Nocturne_Query( n_handle h, n_text name, struct n_schema schema, uint64_t min_payload, struct n_frame **out )
-{
-	uint64_t capacity = sizeof( struct n_frame ) + min_payload + 256;
-
-	for ( ;; ) {
-		struct n_frame *frame;
-		n_result r = n_alloc( capacity, 8, (void **)&frame );
-
-		if ( r < 0 )
-			return r;
-		r = n_handle_query( h, name, frame, capacity );
-		if ( r >= 0 && (uint64_t)r > capacity ) {
-			n_free( frame );
-			capacity = (uint64_t)r;
-			continue;
-		}
-		if ( r < 0 || !n_frame_fits( frame, capacity ) || !n_frame_is( frame, schema ) || frame->payload_bytes < min_payload ) {
-			n_free( frame );
-			return r < 0 ? r : -N_ERR_CORRUPT;
-		}
-		*out = frame;
-		return 0;
-	}
-}
 
 
 /*
@@ -71,31 +44,29 @@ Sys_Pwd
 const char *Sys_Pwd( void )
 {
 	static char pwd[ MAX_OSPATH ];
+	struct n_store_path answer;
 	struct n_frame *frame;
+	uint64_t bytes;
+	n_text path;
 
 	if ( pwd[0] )
 		return pwd;
 
-	if ( Nocturne_Query( n_process_startup()->program, N_TEXT( N_STORE_QUERY_PATH ), N_STORE_PATH_SCHEMA,
-			sizeof( struct n_store_path ), &frame ) >= 0 ) {
-		const struct n_store_path *answer = n_frame_payload( frame );
+	if ( n_handle_query_all( n_process_startup()->program, N_TEXT( N_STORE_QUERY_PATH ), &frame, &bytes ) < 0 )
+		return pwd;
 
-		if ( n_frame_slice_fits( frame, answer->path, 1 ) ) {
-			n_text path = n_frame_text( frame, answer->path );
-
-			if ( path.byte_len < sizeof( pwd ) ) {
-				memcpy( pwd, path.utf8_ptr, path.byte_len );
-				pwd[ path.byte_len ] = '\0';
-			}
-		}
-		n_free( frame );
+	if ( N_FRAME_READ( frame, bytes, N_STORE_PATH_SCHEMA, &answer ) >= 0 && n_frame_read_text( frame, answer.path, &path ) &&
+			path.byte_len < sizeof( pwd ) ) {
+		memcpy( pwd, path.utf8_ptr, path.byte_len );
+		pwd[ path.byte_len ] = '\0';
 	}
+	n_free( frame );
 
 	return pwd;
 }
 
 
-n_result Nocturne_OpenPath( const char *ospath, uint64_t access, const struct n_frames *frames, n_handle *out )
+n_result Nocturne_OpenPath( const char *ospath, uint64_t access, uint64_t flags, n_text type, n_handle *out )
 {
 	const char *base = Sys_Pwd();
 	const size_t baseLength = strlen( base );
@@ -123,67 +94,59 @@ n_result Nocturne_OpenPath( const char *ospath, uint64_t access, const struct n_
 	if ( length == 0 )
 		return n_handle_duplicate( n_process_startup()->program, access, out );
 
-	return n_handle_open( n_process_startup()->program, (n_text){ (const uint8_t *)name, length }, access, frames, out );
+	return n_path_open( n_process_startup()->program, (n_text){ (const uint8_t *)name, length }, access, flags, type, out );
 }
 
 
-// ospath の物の問い "info" を読む。無ければ偽。
+static qboolean IsFileType( n_text type )
+{
+	return type.byte_len == sizeof( N_TYPE_FILE ) - 1 && !memcmp( type.utf8_ptr, N_TYPE_FILE, type.byte_len );
+}
+
+
+// ospath の物の種類、大きさ、変えた時刻を読む。無ければ偽。
 static qboolean PathInfo( const char *ospath, qboolean *isFile, uint64_t *size, int64_t *modified )
 {
+	struct n_store_info info;
 	struct n_frame *frame;
-	const struct n_store_info *info;
+	uint64_t bytes;
+	n_result r;
 	n_handle h;
 	n_text type;
 
-	if ( Nocturne_OpenPath( ospath, N_STORE_ACCESS_READ | N_ACCESS_QUERY, NULL, &h ) < 0 )
+	if ( Nocturne_OpenPath( ospath, N_STORE_ACCESS_READ | N_ACCESS_QUERY, 0, (n_text){ 0 }, &h ) < 0 )
 		return qfalse;
-	if ( Nocturne_Query( h, N_TEXT( N_STORE_QUERY_INFO ), N_STORE_INFO_SCHEMA, sizeof( struct n_store_info ), &frame ) < 0 ) {
-		n_handle_close( h );
-		return qfalse;
-	}
+	r = n_handle_query_all( h, N_TEXT( N_STORE_QUERY_INFO ), &frame, &bytes );
 	n_handle_close( h );
+	if ( r < 0 )
+		return qfalse;
 
-	info = n_frame_payload( frame );
-	type = n_frame_slice_fits( frame, info->type, 1 ) ? n_frame_text( frame, info->type ) : (n_text){ 0 };
-	*isFile = ( type.byte_len == sizeof( N_TYPE_FILE ) - 1 && !memcmp( type.utf8_ptr, N_TYPE_FILE, type.byte_len ) ) ? qtrue : qfalse;
-	if ( size )
-		*size = info->size;
-	if ( modified )
-		*modified = info->modified;
+	r = N_FRAME_READ( frame, bytes, N_STORE_INFO_SCHEMA, &info );
+	if ( r >= 0 ) {
+		*isFile = n_frame_read_text( frame, info.type, &type ) && IsFileType( type );
+		if ( size )
+			*size = info.size;
+		if ( modified )
+			*modified = info.modified;
+	}
 	n_free( frame );
-	return qtrue;
+
+	return r >= 0;
 }
 
 
-// 作る時の引数の NFrame：中身は struct n_store_open と、その後ろの型の名前。
-typedef struct {
-	struct n_store_open	open;
-	char				type[ ( sizeof( FOLDER_TYPE ) + 7 ) & ~7 ];
-} folderCreate_t;
-typedef N_FRAME_OF( folderCreate_t ) folderCreateFrame_t;
-
 qboolean Sys_Mkdir( const char *path )
 {
-	const folderCreateFrame_t params = {
-		.head = n_frame_head( N_STORE_OPEN_SCHEMA, sizeof( folderCreate_t ), 0 ),
-		.payload = {
-			.open = {
-				.flags = N_STORE_OPEN_CREATE,
-				.type = { offsetof( folderCreateFrame_t, payload.type ), sizeof( FOLDER_TYPE ) - 1 },
-			},
-			.type = FOLDER_TYPE,
-		},
-	};
-	const struct n_frames frames = { .params = &params.head, .params_bytes = sizeof( params ) };
 	qboolean isFile;
 	n_handle h;
 
 	if ( PathInfo( path, &isFile, NULL, NULL ) )
 		return isFile ? qfalse : qtrue;
 
-	if ( Nocturne_OpenPath( path, N_STORE_ACCESS_READ | N_STORE_ACCESS_WRITE, &frames, &h ) < 0 )
+	if ( Nocturne_OpenPath( path, N_STORE_ACCESS_READ | N_STORE_ACCESS_WRITE, N_STORE_OPEN_CREATE, N_TEXT( FOLDER_TYPE ), &h ) < 0 )
 		return qfalse;
 	n_handle_close( h );
+
 	return qtrue;
 }
 
@@ -192,17 +155,26 @@ qboolean Sys_Mkdir( const char *path )
 =================
 Sys_FOpen
 
-ISO の fopen。ただしノードはファイルとして開かない。
+フォルダーはファイルとして開かない。ospath の区切りは \ と / のどちらでもよい。
 =================
 */
 FILE *Sys_FOpen( const char *ospath, const char *mode )
 {
+	char path[ MAX_OSPATH * 3 + 1 ];
 	qboolean isFile;
+	size_t i;
 
 	if ( PathInfo( ospath, &isFile, NULL, NULL ) && !isFile )
 		return NULL;
 
-	return fopen( ospath, mode );
+	for ( i = 0; ospath[i]; i++ ) {
+		if ( i + 1 >= sizeof( path ) )
+			return NULL;
+		path[i] = ( ospath[i] == '/' ) ? '\\' : ospath[i];
+	}
+	path[i] = '\0';
+
+	return fopen( path, mode );
 }
 
 
@@ -257,74 +229,6 @@ qboolean Sys_GetFileStats( const char *filename, fileOffset_t *size, fileTime_t 
 }
 
 
-/*
-=================
-一覧
-=================
-*/
-
-// ノード node の子を一つずつ visit に渡す（N_STORE_LIST）。visit が偽を返せば止める。
-static void ListChildren( n_handle node, qboolean ( *visit )( void *context, const char *name, qboolean isFolder ), void *context )
-{
-	uint64_t capacity = n_memory_page_bytes();
-	uint8_t *buffer = malloc( capacity );
-	char after[ MAX_OSPATH ];
-	uint64_t afterBytes = 0;
-
-	if ( !buffer )
-		return;
-
-	for ( ;; ) {
-		uint64_t more = 0, i;
-		const struct n_io_sqe sqe = { .op = N_STORE_LIST, .handle = node,
-			.args = { (uint64_t)(uintptr_t)after, afterBytes, (uint64_t)(uintptr_t)buffer, capacity } };
-		const struct n_frame *frame = (const struct n_frame *)buffer;
-		const struct n_store_child *children;
-		n_result r = n_io_call( &sqe, &more );
-
-		if ( r == -N_ERR_TOO_LARGE ) {
-			uint8_t *bigger = realloc( buffer, capacity * 2 );
-			if ( !bigger )
-				break;
-			buffer = bigger;
-			capacity *= 2;
-			continue;
-		}
-		if ( r <= 0 || !n_frame_fits( frame, capacity ) || !n_frame_is( frame, N_STORE_LIST_SCHEMA ) )
-			break;
-		children = n_frame_array( frame, (struct n_frame_slice){ sizeof( *frame ), (uint64_t)r }, sizeof( *children ) );
-		if ( !children )
-			break;
-
-		for ( i = 0; i < (uint64_t)r; i++ ) {
-			char name[ MAX_OSPATH ];
-			n_text text, type;
-
-			if ( !n_frame_slice_fits( frame, children[i].name, 1 ) || !n_frame_slice_fits( frame, children[i].type, 1 ) )
-				continue;
-			text = n_frame_text( frame, children[i].name );
-			type = n_frame_text( frame, children[i].type );
-			if ( text.byte_len >= sizeof( name ) )
-				continue;
-			memcpy( name, text.utf8_ptr, text.byte_len );
-			name[ text.byte_len ] = '\0';
-			memcpy( after, name, text.byte_len + 1 );
-			afterBytes = text.byte_len;
-
-			if ( !visit( context, name, ( type.byte_len == sizeof( N_TYPE_FILE ) - 1 &&
-					!memcmp( type.utf8_ptr, N_TYPE_FILE, type.byte_len ) ) ? qfalse : qtrue ) ) {
-				more = 0;
-				break;
-			}
-		}
-		if ( !more )
-			break;
-	}
-
-	free( buffer );
-}
-
-
 typedef struct {
 	const char	*directory;
 	const char	*subdir;
@@ -341,9 +245,9 @@ typedef struct {
 
 static void Sys_ListExtFiles( listing_t *l );
 
-static qboolean VisitEntry( void *context, const char *name, qboolean isFolder )
+// 一覧の l に、フォルダーの中の name を足す。もう入らなければ偽。
+static qboolean AddEntry( listing_t *l, const char *name, qboolean isFolder )
 {
-	listing_t *l = context;
 	char filename[ MAX_OSPATH * 2 ];
 
 	if ( isFolder ) {
@@ -409,6 +313,8 @@ static qboolean VisitEntry( void *context, const char *name, qboolean isFolder )
 static void Sys_ListExtFiles( listing_t *l )
 {
 	char search[ MAX_OSPATH * 2 + MAX_QPATH + 1 ];
+	struct n_store_entry *entries;
+	n_result count, i;
 	n_handle node;
 
 	if ( *l->subdir != '\0' ) {
@@ -417,10 +323,26 @@ static void Sys_ListExtFiles( listing_t *l )
 		Q_strncpyz( search, l->directory, sizeof( search ) );
 	}
 
-	if ( Nocturne_OpenPath( search, N_STORE_ACCESS_READ, NULL, &node ) < 0 )
+	if ( Nocturne_OpenPath( search, N_STORE_ACCESS_READ, 0, (n_text){ 0 }, &node ) < 0 )
 		return;
-	ListChildren( node, VisitEntry, l );
+	count = n_store_children( node, sizeof( *entries ), &entries );
 	n_handle_close( node );
+	if ( count < 0 )
+		return;
+
+	for ( i = 0; i < count; i++ ) {
+		char name[ MAX_OSPATH ];
+		const n_text text = entries[i].name;
+
+		if ( text.byte_len >= sizeof( name ) )
+			continue;
+		memcpy( name, text.utf8_ptr, text.byte_len );
+		name[ text.byte_len ] = '\0';
+
+		if ( !AddEntry( l, name, !IsFileType( entries[i].type ) ) )
+			break;
+	}
+	n_free( entries );
 }
 
 
