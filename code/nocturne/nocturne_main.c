@@ -149,14 +149,32 @@ qboolean Sys_LowPhysicalMemory( void )
 ==================
 ライブラリー
 
-ネイティブの VM のモジュールは、このプログラムのノードの .NLIB である。読み込んだイメージはプロセスの終わりまで外れず、
-同じファイルを読み込み直せば同じイメージが返る。
+ネイティブの VM のモジュールは .NLIB である。OS がイメージを読み込むのは、プログラムのノードが直に持つファイルだけなので、
+ゲームのフォルダーの中の物（baseq3\uix86_64.NLIB）は、名前の頭にフォルダーを付けてノードに置く（baseq3.uix86_64.NLIB）。
+読み込んだイメージはプロセスの終わりまで外れず、同じファイルを読み込み直せば同じイメージが返る。
 ==================
 */
 static int loadFunctionErrors;
 
-void *Sys_LoadLibrary( const char *name )
+static void LibraryPath( const char *ospath, char *path, int size )
 {
+	const char *base = Sys_Pwd();
+	const size_t baseLength = strlen( base );
+	char *s;
+
+	Q_strncpyz( path, ospath, size );
+	if ( Q_stricmpn( path, base, (int)baseLength ) || path[ baseLength ] != PATH_SEP )
+		return;
+	for ( s = path + baseLength + 1; *s; s++ ) {
+		if ( *s == PATH_SEP || *s == PATH_SEP_FOREIGN )
+			*s = '.';
+	}
+}
+
+
+void *Sys_LoadLibrary( const char *ospath )
+{
+	char name[ MAX_OSPATH * 2 ];
 	alignas( struct n_frame ) uint8_t failure[ 1024 ];
 	const struct n_frame *frame = (const struct n_frame *)failure;
 	const struct n_image *image;
@@ -165,6 +183,7 @@ void *Sys_LoadLibrary( const char *name )
 	n_handle file;
 	n_result r;
 
+	LibraryPath( ospath, name, sizeof( name ) );
 	r = Nocturne_OpenPath( name, N_STORE_ACCESS_READ | N_STORE_ACCESS_LOAD, 0, (n_text){ 0 }, &file );
 	if ( r < 0 ) {
 		// 探す道（FS_LoadLibrary）の中の無いファイルは失敗として伝えない
