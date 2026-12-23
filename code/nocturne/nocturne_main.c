@@ -56,34 +56,31 @@ int64_t Sys_Microseconds( void )
 完了の待ち行列
 ==================
 */
-static struct n_io io;
-static uint64_t happened;	// 起きて、まだ見ていない事の key の bit
+static n_handle completions;	// 0 は作っていない
+static uint64_t happened;		// 起きて、まだ見ていない事の key の bit
 
 n_handle Nocturne_Completions( void )
 {
-	if ( !io.cq )
-		n_io_open( n_process_startup()->job, n_memory_page_bytes() / sizeof( struct n_completion ), &io );
+	if ( !completions && n_cq_create( n_process_startup()->job, 0, &completions ) < 0 )
+		completions = 0;
 
-	return io.cq;
+	return completions;
 }
 
 
 void Nocturne_Wait( uint64_t deadline )
 {
-	struct n_completion completion;
-	qboolean any = qfalse;
+	struct n_completion arrived[ 16 ];
+	n_result i, count;
 
 	if ( !Nocturne_Completions() ) {
 		n_sleep_until( deadline );
 		return;
 	}
 
-	while ( n_cq_take( io.complete, &completion ) ) {
-		Nocturne_Notice( completion.key );
-		any = qtrue;
-	}
-	if ( !any && deadline && n_io_next( &io, &completion, deadline ) >= 0 )
-		Nocturne_Notice( completion.key );
+	count = n_cq_wait( completions, arrived, ARRAY_LEN( arrived ), deadline ? 1 : 0, deadline );
+	for ( i = 0; i < count; i++ )
+		Nocturne_Notice( arrived[i].key );
 }
 
 

@@ -365,25 +365,16 @@ qboolean NET_IsLocalAddress( const netadr_t *adr )
 ===================
 この機械の住所
 
-住所の並びの塊（n_free で返す）を返し、並びを *list へ、数を *count へ置く。
+住所の並びを *list（n_free で返す）へ置き、数を返す。読めなければ 0 以下で、*list は NULL。
 ===================
 */
-static struct n_frame *LocalAddresses( const struct n_net_address **list, uint64_t *count )
+static n_result LocalAddresses( struct n_net_address **list )
 {
-	struct n_frame *answer;
-	uint64_t bytes;
+	const n_result count = netClass ? N_QUERY_LIST( netClass, N_TEXT( N_NET_QUERY_ADDRESSES ), N_NET_ADDRESSES_SCHEMA, list ) : 0;
 
-	*list = NULL;
-	*count = 0;
-
-	if ( !netClass || n_handle_query_all( netClass, N_TEXT( N_NET_QUERY_ADDRESSES ), &answer, &bytes ) < 0 )
-		return NULL;
-
-	if ( n_frame_is( answer, N_NET_ADDRESSES_SCHEMA ) ) {
-		*list = n_frame_payload( answer );
-		*count = answer->payload_bytes / sizeof( **list );
-	}
-	return answer;
+	if ( count <= 0 )
+		*list = NULL;
+	return count;
 }
 
 
@@ -396,10 +387,9 @@ LAN clients will have their rate var ignored
 */
 qboolean Sys_IsLANAddress( const netadr_t *adr )
 {
-	const struct n_net_address *local;
-	struct n_frame *answer;
+	struct n_net_address *local;
 	qboolean lan = qfalse;
-	uint64_t i, count;
+	n_result i, count;
 
 	if ( adr->type == NA_LOOPBACK )
 		return qtrue;
@@ -423,7 +413,7 @@ qboolean Sys_IsLANAddress( const netadr_t *adr )
 	}
 
 	// now compare against the networks this computer is member of
-	answer = LocalAddresses( &local, &count );
+	count = LocalAddresses( &local );
 	for ( i = 0; i < count && !lan; i++ ) {
 		const struct n_net_endpoint ep = { .ip = local[i].ip };
 		netadr_t a;
@@ -431,7 +421,7 @@ qboolean Sys_IsLANAddress( const netadr_t *adr )
 		EndpointToNetadr( &ep, &a );
 		lan = a.type == adr->type && NET_CompareBaseAdrMask( &a, adr, local[i].prefix );
 	}
-	n_free( answer );
+	n_free( local );
 
 	return lan;
 }
@@ -444,15 +434,14 @@ Sys_ShowIP
 */
 void Sys_ShowIP( void )
 {
-	const struct n_net_address *local;
-	struct n_frame *answer;
+	struct n_net_address *local;
 	char text[ NET_ADDRSTRMAXLEN ];
-	uint64_t i, count;
+	n_result i, count;
 
-	answer = LocalAddresses( &local, &count );
+	count = LocalAddresses( &local );
 	for ( i = 0; i < count; i++ )
 		Com_Printf( local[i].ip.family == N_NET_IPV4 ? "IP: %s\n" : "IP6: %s\n", FormatIp( &local[i].ip, text, sizeof( text ) ) );
-	n_free( answer );
+	n_free( local );
 }
 
 
@@ -481,11 +470,11 @@ static void SendTo( udpIndex_t index, const struct n_net_endpoint *to, const voi
 // 網の全体への broadcast には網の構成の権利が要るので、つながっている網ごとの broadcast の住所へ送る。
 static void SendBroadcast( uint64_t port, const void *data, int length )
 {
-	const struct n_net_address *local;
-	struct n_frame *answer;
-	uint64_t i, bit, count;
+	struct n_net_address *local;
+	n_result i, count;
+	uint64_t bit;
 
-	answer = LocalAddresses( &local, &count );
+	count = LocalAddresses( &local );
 	for ( i = 0; i < count; i++ ) {
 		struct n_net_endpoint to = { .ip = local[i].ip, .port = port };
 
@@ -496,7 +485,7 @@ static void SendBroadcast( uint64_t port, const void *data, int length )
 			to.ip.bytes[ bit / 8 ] |= 0x80 >> ( bit % 8 );
 		SendTo( UDP_IP, &to, data, length, qtrue );
 	}
-	n_free( answer );
+	n_free( local );
 }
 
 
@@ -731,14 +720,13 @@ static void NET_SetMulticast6( void )
 
 static void MulticastMembership( n_handle socket, qboolean enter )
 {
-	const struct n_net_address *local;
 	struct n_net_join join = { .group = multicastGroup, .join = enter };
-	struct n_frame *answer;
-	uint64_t i, count;
+	struct n_net_address *local;
+	n_result i, count;
 
 	join.group.zone = 0;
 
-	answer = LocalAddresses( &local, &count );
+	count = LocalAddresses( &local );
 	for ( i = 0; i < count; i++ ) {
 		n_result r;
 
@@ -752,7 +740,7 @@ static void MulticastMembership( n_handle socket, qboolean enter )
 		if ( r < 0 && enter )
 			Com_Printf( "NET_JoinMulticast6: Couldn't join multicast group, result %i\n", (int)r );
 	}
-	n_free( answer );
+	n_free( local );
 }
 
 
